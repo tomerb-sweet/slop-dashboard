@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use jiff::{SignedDuration, Timestamp};
 
-use crate::forge::{Forge, Page, Problem};
+use crate::forge::{Details, Forge, Page, Problem};
 use crate::store::Store;
 
 const INTERVAL_SECS: i64 = 10 * 60;
@@ -34,9 +34,9 @@ type Fetch<'a> = dyn Fn(Timestamp, Timestamp, Option<&str>) -> Result<Page, Prob
 /// What to fetch, and how often.
 pub struct Plan {
     forge: Forge,
-    pub ai_factories: bool,
     /// Whose merges. Empty for the user's own.
     groups: Vec<String>,
+    details: Details,
     /// How much to ask for at once.
     window: SignedDuration,
     history: SignedDuration,
@@ -44,11 +44,11 @@ pub struct Plan {
 }
 
 impl Plan {
-    pub fn mine(forge: Forge) -> Self {
+    pub fn mine(forge: Forge, details: Details) -> Self {
         Plan {
             forge,
-            ai_factories: false,
             groups: Vec::new(),
+            details,
             window: forge.window(),
             history: HISTORY,
             interval_secs: INTERVAL_SECS,
@@ -56,11 +56,11 @@ impl Plan {
     }
 
     /// Everyone's merges in `groups`.
-    pub fn groups(forge: Forge, groups: Vec<String>) -> Self {
+    pub fn groups(forge: Forge, groups: Vec<String>, details: Details) -> Self {
         Plan {
             forge,
-            ai_factories: false,
             groups,
+            details,
             window: forge.group_window(),
             history: GROUP_HISTORY,
             interval_secs: GROUP_INTERVAL_SECS,
@@ -106,10 +106,10 @@ pub fn run(plan: Plan, path: PathBuf, refresh: Receiver<()>, publish: impl Fn(&S
             };
             let pause = || std::thread::sleep(PAGE_PAUSE);
             let result = forge.host().and_then(|host| {
-                store.set_source(&host, &plan.groups);
+                store.set_source(&host, &plan.groups, plan.details);
                 let fetch = |after: Timestamp, before: Timestamp, cursor: Option<&str>| {
                     group_page(&plan.groups, cursor, |group, cursor| {
-                        forge.fetch_page(&host, group, after, before, cursor, plan.ai_factories)
+                        forge.fetch_page(&host, group, after, before, cursor, plan.details)
                     })
                 };
                 step(&mut store, now, &plan, &fetch, &pause, &save)
@@ -237,7 +237,7 @@ mod tests {
     const WINDOW: SignedDuration = SignedDuration::from_hours(30 * 24);
 
     fn plan() -> Plan {
-        Plan::mine(Forge::GitLab)
+        Plan::mine(Forge::GitLab, Details::default())
     }
 
     fn now() -> Timestamp {
@@ -245,13 +245,12 @@ mod tests {
     }
     fn mr(iid: u64) -> Mr {
         Mr {
-            agent: None,
             repo_id: "1".into(),
             repo: "a/b".into(),
             iid,
             merged_at: iid as i64,
             added: 1,
-            deleted: 0,
+            ..Default::default()
         }
     }
 
@@ -340,7 +339,7 @@ mod tests {
 
     #[test]
     fn groups_keep_forty_days_and_catch_up_in_windows() {
-        let plan = Plan::groups(Forge::GitLab, vec!["a".into()]);
+        let plan = Plan::groups(Forge::GitLab, vec!["a".into()], Details::default());
         let mut store = Store::default();
         store.merge(vec![mr(1)]);
         let calls = RefCell::new(Vec::new());

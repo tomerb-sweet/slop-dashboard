@@ -37,6 +37,14 @@ impl From<String> for Problem {
     }
 }
 
+/// What to fetch about each merge on top of what the city needs.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Details {
+    /// The AI tools that its description credits.
+    pub tools: bool,
+}
+
 #[derive(Debug)]
 pub struct Page {
     pub mrs: Vec<Mr>,
@@ -120,11 +128,11 @@ impl Forge {
         after: Timestamp,
         before: Timestamp,
         cursor: Option<&str>,
-        ai_factories: bool,
+        details: Details,
     ) -> Result<Page, Problem> {
         match self {
-            Forge::GitLab => gitlab::fetch_page(host, group, after, before, cursor, ai_factories),
-            Forge::GitHub => github::fetch_page(group, after, before, cursor, ai_factories),
+            Forge::GitLab => gitlab::fetch_page(host, group, after, before, cursor, details),
+            Forge::GitHub => github::fetch_page(group, after, before, cursor, details),
         }
     }
 }

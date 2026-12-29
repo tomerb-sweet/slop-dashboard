@@ -17,7 +17,7 @@ use dioxus::desktop::trayicon::{Icon, TrayIcon, TrayIconBuilder};
 use jiff::{Timestamp, Zoned, civil::Date};
 
 use crate::config::Config;
-use crate::forge::Forge;
+use crate::forge::{Details, Forge};
 use crate::stats::{Dashboard, compact, full};
 use crate::store::Store;
 use crate::sync::Plan;
@@ -126,22 +126,19 @@ pub fn run(forge: Forge, mode: Mode, date: Option<Date>, config: Config) -> Exit
         move |e: MenuEvent| drop(proxy.send_event(Msg::Menu(e.id)))
     }));
 
+    let details = Details {
+        tools: experiments.ai_factories,
+    };
     let (refresh, refreshes) = channel();
     let mut refresh = vec![refresh];
     std::thread::spawn({
         let proxy = proxy.clone();
-        let mut plan = Plan::mine(forge);
-        plan.ai_factories = experiments.ai_factories;
-        let history = dir.join(if plan.ai_factories {
-            "history-agent.json"
-        } else {
-            "history.json"
-        });
+        let history = dir.join("history.json");
         move || {
             let publish = |store: &Store| publish(store, &proxy);
             match mode {
                 Mode::Mock => mock::run(refreshes, publish),
-                _ => sync::run(plan, history, refreshes, publish),
+                _ => sync::run(Plan::mine(forge, details), history, refreshes, publish),
             }
         }
     });
@@ -150,13 +147,7 @@ pub fn run(forge: Forge, mode: Mode, date: Option<Date>, config: Config) -> Exit
         let (tx, refreshes) = channel();
         refresh.push(tx);
         let proxy = proxy.clone();
-        let mut plan = Plan::groups(forge, groups);
-        plan.ai_factories = experiments.ai_factories;
-        let history = dir.join(if plan.ai_factories {
-            "everyone-agent.json"
-        } else {
-            "everyone.json"
-        });
+        let history = dir.join("everyone.json");
         std::thread::spawn(move || {
             let publish = |store: &Store| match serde_json::to_string(store) {
                 Ok(json) => {
@@ -167,7 +158,12 @@ pub fn run(forge: Forge, mode: Mode, date: Option<Date>, config: Config) -> Exit
             };
             match mode {
                 Mode::Mock => publish(&mock::everyone(Timestamp::now())),
-                _ => sync::run(plan, history, refreshes, publish),
+                _ => sync::run(
+                    Plan::groups(forge, groups, details),
+                    history,
+                    refreshes,
+                    publish,
+                ),
             }
         });
     }

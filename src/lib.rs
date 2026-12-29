@@ -1,7 +1,8 @@
 pub mod agent;
-pub mod ai_factories;
+pub mod cinema;
 pub mod city;
 pub mod config;
+pub mod credit;
 pub mod forge;
 pub mod github;
 pub mod gitlab;
@@ -10,6 +11,7 @@ pub mod location;
 pub mod mock;
 pub mod platform;
 pub mod setup;
+pub mod sites;
 pub mod stats;
 pub mod store;
 pub mod sync;

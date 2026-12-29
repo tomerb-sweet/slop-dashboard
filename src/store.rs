@@ -4,7 +4,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::forge::Problem;
+use crate::forge::{Details, Problem};
 use crate::stats::Mr;
 
 /// Version of what is stored: the fields of `Mr` and the counting rules. Other versions are fetched again.
@@ -27,6 +27,9 @@ pub struct Store {
     /// The groups that the history is of. Empty for the user's own merges.
     #[serde(default)]
     pub groups: Vec<String>,
+    /// What the merges have on top of the basics.
+    #[serde(default)]
+    pub details: Details,
     /// Why the last sync failed, if it did.
     pub problem: Option<Problem>,
 }
@@ -48,9 +51,12 @@ impl Store {
         std::fs::rename(tmp, path)
     }
 
-    /// Starts over if the history came from another server or other groups.
-    pub fn set_source(&mut self, host: &str, groups: &[String]) {
-        if self.host.as_deref().is_some_and(|h| h != host) || self.groups != groups {
+    /// Starts over if the history came from another server or other groups, or lacks some of the `details`.
+    /// Drops the details that aren't wanted anymore.
+    pub fn set_source(&mut self, host: &str, groups: &[String], details: Details) {
+        let elsewhere = self.host.as_deref().is_some_and(|h| h != host) || self.groups != groups;
+        let lacking = details.tools && !self.details.tools;
+        if elsewhere || lacking {
             *self = Store {
                 rules: RULES,
                 ..Default::default()
@@ -58,6 +64,10 @@ impl Store {
         }
         self.host = Some(host.into());
         self.groups = groups.into();
+        self.details = details;
+        if !details.tools {
+            self.mrs.iter_mut().for_each(|m| m.tool = None);
+        }
     }
 
     /// Drops merges from before `time`.
@@ -90,16 +100,16 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::credit::Tool;
 
     fn mr(iid: u64, merged_at: i64, added: u64) -> Mr {
         Mr {
-            agent: None,
             repo_id: "1".into(),
             repo: "a/b".into(),
             iid,
             merged_at,
             added,
-            deleted: 0,
+            ..Default::default()
         }
     }
 
@@ -107,13 +117,32 @@ mod tests {
     fn another_source_starts_a_new_history() {
         let mut store = Store::default();
         store.merge(vec![mr(1, 10, 1)]);
-        store.set_source("a.example", &[]);
+        store.set_source("a.example", &[], Details::default());
         assert_eq!(store.mrs.len(), 1);
-        store.set_source("b.example", &[]);
+        store.set_source("b.example", &[], Details::default());
         assert!(store.mrs.is_empty());
         store.merge(vec![mr(1, 10, 1)]);
-        store.set_source("b.example", &["mill".into()]);
+        store.set_source("b.example", &["mill".into()], Details::default());
         assert!(store.mrs.is_empty());
+    }
+
+    #[test]
+    fn details_are_fetched_when_wanted_and_dropped_when_not() {
+        let mut store = Store::default();
+        let with = Details { tools: true };
+        store.set_source("a.example", &[], Details::default());
+        store.merge(vec![mr(1, 10, 1)]);
+        store.set_source("a.example", &[], with);
+        assert!(store.mrs.is_empty());
+        let credited = Mr {
+            tool: Some(Tool::Codex),
+            ..mr(1, 10, 1)
+        };
+        store.merge(vec![credited.clone()]);
+        store.set_source("a.example", &[], with);
+        assert_eq!(store.mrs, [credited]);
+        store.set_source("a.example", &[], Details::default());
+        assert_eq!(store.mrs, [mr(1, 10, 1)]);
     }
 
     #[test]

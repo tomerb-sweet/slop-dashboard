@@ -16,8 +16,9 @@ use crate::forge::Forge;
 use crate::goals::{Goals, Progress, Skin};
 use crate::stats::Dashboard;
 use crate::store::Store;
-use crate::ui::{CSS, Extras, IDLE_JS, Page, Scope};
+use crate::ui::{CSS, Extras, IDLE_JS, Page, Scope, Work};
 use crate::weather::{Daytime, Weather};
+use crate::{mock, sites};
 
 pub const FLAG: &str = "--window";
 const SHOW: &str = "show ";
@@ -27,6 +28,8 @@ const WEATHER: &str = "weather ";
 const EXPERIMENTS: &str = "experiments ";
 const EVERYONE: &str = "everyone ";
 const PROGRESS: &str = "progress ";
+/// How often to look at the open MRs or PRs.
+const WORK_INTERVAL: Duration = Duration::from_secs(2 * 60);
 /// How long the fireworks take.
 const PARTY: Duration = Duration::from_secs(12);
 
@@ -162,6 +165,40 @@ fn use_latest<T: Clone + 'static>(input: &'static watch::Receiver<T>) -> Signal<
     latest
 }
 
+/// The open work on `host`, as long as there is one. Without a host in it, `Some` stands for made-up work.
+fn use_work(forge: Forge, host: Memo<Option<Option<String>>>) -> Signal<Option<Work>> {
+    let mut work = use_signal(|| None);
+    use_resource(move || async move {
+        let host = match host() {
+            None => return work.set(None),
+            Some(None) => {
+                let sites = mock::sites();
+                return work.set(Some(Work { sites, note: None }));
+            }
+            Some(Some(host)) => host,
+        };
+        let mut latest = Work {
+            sites: Vec::new(),
+            note: Some("Checking open work…"),
+        };
+        loop {
+            work.set(Some(latest.clone()));
+            let (server, known) = (host.clone(), latest.sites.clone());
+            let fetch = move || sites::fetch(forge, &server, &known);
+            match tokio::task::spawn_blocking(fetch).await {
+                Ok(Ok(sites)) => {
+                    let note = sites.is_empty().then_some("No open work");
+                    latest = Work { sites, note };
+                }
+                _ => latest.note = Some("Couldn't refresh open work"),
+            }
+            work.set(Some(latest.clone()));
+            tokio::time::sleep(WORK_INTERVAL).await;
+        }
+    });
+    work
+}
+
 /// Gives the agent the progress to save.
 fn save(progress: &Progress) {
     if let Ok(json) = serde_json::to_string(progress) {
@@ -262,6 +299,16 @@ fn App() -> Element {
         _ => everyone.read().problem.clone(),
     });
     let host = use_memo(move || store.read().host.clone());
+    let work = use_work(
+        input.forge,
+        use_memo(move || {
+            let store = store.read();
+            // Made-up history has no host.
+            let known = store.host.is_some() || store.synced_to.is_some();
+            (experiments.read().living_city && date().is_none() && known)
+                .then(|| store.host.clone())
+        }),
+    );
     let extras = use_memo(move || {
         let experiments = experiments.read();
         let mut scopes = vec![Scope::Mine];
@@ -273,7 +320,9 @@ fn App() -> Element {
         }
         Extras {
             clickable_periods: experiments.clickable_periods,
-            ai_factories: experiments.ai_factories,
+            work: work(),
+            factories: experiments.ai_factories,
+            cinema: experiments.cinema,
             daytime: experiments
                 .day_and_night
                 .then(|| Daytime::at(now.read().hour())),
