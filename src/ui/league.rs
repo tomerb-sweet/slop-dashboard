@@ -8,10 +8,12 @@ use crate::stats::Dashboard;
 
 /// Stands on the origin, about 29 high.
 pub(super) fn avatar(name: &str) -> Element {
-    let hue = name
-        .bytes()
-        .fold(0, |hue: u32, b| (hue * 31 + u32::from(b)) % 360);
-    let color = format!("hsl({hue} 85% 62%)");
+    let hash = name.bytes().fold(0, |hash: u32, b| {
+        hash.wrapping_mul(31).wrapping_add(b.into())
+    });
+    // Spreads similar names over the whole circle.
+    let hue = hash.wrapping_mul(0x9e37_79b9) >> 16;
+    let color = format!("hsl({} 85% 62%)", hue % 360);
     rsx! {
         g { class: "avatar", shape_rendering: "crispEdges",
             path { fill: "#141637", d: "M-7 0v-9h14v9h-5v-5h-4v5Z" }

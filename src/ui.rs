@@ -420,6 +420,23 @@ fn Scene(
     } else {
         Default::default()
     };
+    // Factories and people share a roof, and so do factories and building sites.
+    let factory_x = |b: &Building| {
+        if site_of(&b.stat.repo).is_some() {
+            b.x - 14.0
+        } else if people.contains_key(b.stat.repo.as_str()) {
+            b.x + 9.0
+        } else {
+            b.x
+        }
+    };
+    let person_x = |b: &Building| {
+        if roofs.contains_key(b.stat.repo.as_str()) {
+            b.x - 17.0
+        } else {
+            b.x
+        }
+    };
     // How far up names move, to stay clear of what is on the roof.
     let rise = |repo: &str| match (
         site_of(repo),
@@ -428,14 +445,6 @@ fn Scene(
         (Some(_), _) => 32.0,
         (None, true) => 18.0,
         (None, false) => 0.0,
-    };
-    // People stand next to a factory.
-    let person_x = |b: &Building| {
-        if roofs.contains_key(b.stat.repo.as_str()) {
-            b.x - 20.0
-        } else {
-            b.x
-        }
     };
     let (left, top, width, bottom) = (Tower::X, Tower::TOP, Tower::WIDTH, Tower::BOTTOM);
     rsx! {
@@ -470,7 +479,7 @@ fn Scene(
                         path { d: "{b.dark_right.1}", fill: "{b.dark_right.0}" }
                         path { d: "{b.lit}", fill: "#ffd894" }
                         if let Some(tool) = roofs.get(b.stat.repo.as_str()) {
-                            g { transform: "translate({b.x:.1} {b.roof_y + 12.0:.1})", {factories::icon(*tool)} }
+                            g { transform: "translate({factory_x(b):.1} {b.roof_y + 12.0:.1})", {factories::icon(*tool)} }
                         }
                     }
                 }
