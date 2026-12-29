@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use dioxus::prelude::*;
 
-use crate::city::{COLORS, Car, City, H, Look, Tower, W};
+use crate::city::{Building, COLORS, Car, City, H, Look, Tower, W};
 use crate::forge::{Forge, Problem};
 use crate::goals::{Goal, Goals, Skin};
 use crate::setup::{Guide, Step};
@@ -396,6 +396,14 @@ fn Scene(
     } else {
         HashMap::new()
     };
+    // Leaves room for a building site.
+    let factory_x = |b: &Building| {
+        if site_of(&b.stat.repo).is_some() {
+            b.x - 14.0
+        } else {
+            b.x
+        }
+    };
     // How far up names move, to stay clear of what is on the roof.
     let rise = |repo: &str| match (site_of(repo), roofs.get(repo)) {
         (Some(_), _) => 32.0,
@@ -435,7 +443,7 @@ fn Scene(
                         path { d: "{b.dark_right.1}", fill: "{b.dark_right.0}" }
                         path { d: "{b.lit}", fill: "#ffd894" }
                         if let Some(tool) = roofs.get(b.stat.repo.as_str()) {
-                            g { transform: "translate({b.x:.1} {b.roof_y + 12.0:.1})", {factories::icon(*tool)} }
+                            g { transform: "translate({factory_x(b):.1} {b.roof_y + 12.0:.1})", {factories::icon(*tool)} }
                         }
                     }
                 }
