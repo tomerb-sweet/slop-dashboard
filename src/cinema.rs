@@ -126,7 +126,7 @@ fn building(out: &mut Vec<Block>, lot: usize, height: usize, color: usize) {
     out.push(block(x + 24, top + 4, 6, height - 4, NIGHT));
     for row in 0..(height - 6) / 10 {
         for column in 0..2 {
-            if (row * 13 + column * 7 + lot) % 5 != 0 {
+            if !(row * 13 + column * 7 + lot).is_multiple_of(5) {
                 let color = if column == 0 { LAMP } else { color };
                 let (x, y) = (x + 4 + column * 10, GROUND - 10 - row * 10);
                 out.push(block(x, y, 6, 5, color));
