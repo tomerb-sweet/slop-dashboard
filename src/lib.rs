@@ -1,4 +1,5 @@
 pub mod agent;
+pub mod cinema;
 pub mod city;
 pub mod config;
 pub mod forge;
@@ -9,6 +10,7 @@ pub mod location;
 pub mod mock;
 pub mod platform;
 pub mod setup;
+pub mod sites;
 pub mod stats;
 pub mod store;
 pub mod sync;

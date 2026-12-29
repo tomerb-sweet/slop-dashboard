@@ -6,6 +6,7 @@ use std::time::Duration;
 use jiff::Timestamp;
 
 use crate::config::Experiments;
+use crate::sites::{Site, State};
 use crate::stats::Mr;
 use crate::store::Store;
 use crate::weather::{Place, Report, Weather};
@@ -83,6 +84,25 @@ pub fn rename_groups(experiments: &mut Experiments) {
             .map(String::from)
             .into();
     }
+}
+
+/// Open work in every state.
+pub fn sites() -> Vec<Site> {
+    [
+        ("downtown/neon", State::Failed),
+        ("harbor/reactor", State::Running),
+        ("downtown/sprawl", State::Fixed),
+        ("downtown/ramen", State::Draft),
+        ("uptown/crane", State::Open),
+    ]
+    .into_iter()
+    .zip(9_001..)
+    .map(|((repo, state), id)| Site {
+        repo: repo.into(),
+        id,
+        state,
+    })
+    .collect()
 }
 
 /// Everyone's merges, for the team and company experiments.

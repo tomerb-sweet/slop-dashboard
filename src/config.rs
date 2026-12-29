@@ -22,6 +22,9 @@ pub struct Config {
 pub struct Experiments {
     /// Clicking a week or month shows its city.
     pub clickable_periods: bool,
+    /// The user's open MRs or PRs stand on the roofs.
+    pub living_city: bool,
+    /// Replays a period, and saves it as a GIF.
     pub cinema: bool,
     /// The sky follows the clock.
     pub day_and_night: bool,
