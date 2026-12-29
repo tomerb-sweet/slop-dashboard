@@ -46,6 +46,7 @@ impl Dice {
         let repo = self.roll(16).min(self.roll(16)) as usize;
         let size = 1 << self.roll(10);
         Mr {
+            author: Some(format!("builder{}", iid % 9)),
             repo_id: REPOS[repo].into(),
             repo: REPOS[repo].into(),
             iid,

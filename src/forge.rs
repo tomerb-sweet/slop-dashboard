@@ -120,10 +120,11 @@ impl Forge {
         after: Timestamp,
         before: Timestamp,
         cursor: Option<&str>,
+        sweet_city: bool,
     ) -> Result<Page, Problem> {
         match self {
-            Forge::GitLab => gitlab::fetch_page(host, group, after, before, cursor),
-            Forge::GitHub => github::fetch_page(group, after, before, cursor),
+            Forge::GitLab => gitlab::fetch_page(host, group, after, before, cursor, sweet_city),
+            Forge::GitHub => github::fetch_page(group, after, before, cursor, sweet_city),
         }
     }
 }

@@ -1,5 +1,7 @@
 //! The dashboard page. It only depends on its props, so it renders the same outside the desktop window.
 
+mod sweet_city;
+
 use std::time::Duration;
 
 use dioxus::prelude::*;
@@ -60,6 +62,7 @@ impl Scope {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Extras {
     pub clickable_periods: bool,
+    pub sweet_city: bool,
     pub daytime: Option<Daytime>,
     /// The ones to choose from. Empty without a choice.
     pub scopes: Vec<Scope>,
@@ -88,6 +91,8 @@ pub fn Page(
     #[props(default)] onskin: EventHandler<Skin>,
 ) -> Element {
     let mut table = use_signal(|| false);
+    let mut standings = use_signal(|| None::<String>);
+    let enabled = extras.sweet_city && extras.scope != Scope::Mine;
     let mut goals_open = use_signal(|| false);
     let mut period = use_signal(Period::default);
     let d = dashboard.read();
@@ -110,7 +115,7 @@ pub fn Page(
                     div { key: "{i}", class: "burst", style: "left:{x}%;top:{y}%;color:{color};animation-delay:{delay}s" }
                 }
             }
-            Scene { dashboard, period, daylight: extras.daytime == Some(Daytime::Day), crowd: extras.scope != Scope::Mine, forge, onopen }
+            Scene { dashboard, period, residents: enabled, onresident: move |name| standings.set(Some(name)), daylight: extras.daytime == Some(Daytime::Day), crowd: extras.scope != Scope::Mine, forge, onopen }
             if weather == Weather::Fog {
                 div { class: "mist" }
                 div { class: "mist far" }
@@ -162,6 +167,7 @@ pub fn Page(
             }
         }
         footer {
+            if enabled { button { onclick:move |_| standings.set(Some(String::new())), "Weekly league" } }
             if let Some(version) = update {
                 a { href: update::PAGE, "Get Slop Meter {version}" }
             }
@@ -179,6 +185,7 @@ pub fn Page(
                 }
             }
         }
+        if enabled { if let Some(name) = standings() { sweet_city::League { dashboard, name, onclose: move |_| standings.set(None) } } }
         if table() {
             Numbers { dashboard, forge, onclose: move |_| table.set(false) }
         }
@@ -336,6 +343,8 @@ fn Scene(
     period: ReadSignal<Period>,
     daylight: ReadSignal<bool>,
     crowd: ReadSignal<bool>,
+    residents: bool,
+    onresident: EventHandler<String>,
     forge: Forge,
     onopen: EventHandler<String>,
 ) -> Element {
@@ -351,6 +360,7 @@ fn Scene(
     });
     let city = city.read();
     let d = dashboard.read();
+    let visitors = residents.then(|| sweet_city::visitors(d.mrs(period())));
     let lit = lit_windows(d.mrs(period()), &d.groups, forge);
     let tower = Tower::new(lit.len());
     let when = d.names.when(period());
@@ -391,6 +401,16 @@ fn Scene(
                 for b in city.buildings.iter() {
                     if let Some(y) = b.label {
                         text { key: "{b.stat.repo}", class: "name", x: "{b.x:.1}", y: "{y:.1}", {b.stat.name()} }
+                    }
+                }
+                if let Some(visitors) = visitors {
+                    for b in city.buildings.iter() {
+                        if let Some(name) = visitors.get(b.stat.repo.as_str()) {
+                            g { class:"resident", transform:"translate({b.x} {b.roof_y+14.0})", onclick:{ let login=name.to_string(); move |_| onresident.call(login.clone()) },
+                                title { "{name} · Weekly league" }
+                                {sweet_city::avatar(name)}
+                            }
+                        }
                     }
                 }
                 ellipse { cx: "{left + width / 2.0}", cy: "{bottom}", rx: "210", ry: "24", class: "ground", fill: "#0d1122" }
@@ -707,6 +727,7 @@ mod tests {
         assert!(signs.iter().all(|sign| !off.contains(sign)));
         let extras = Extras {
             clickable_periods: true,
+            sweet_city: true,
             daytime: Some(Daytime::Day),
             scopes: vec![Scope::Mine, Scope::Company],
             scope: Scope::Mine,

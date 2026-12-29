@@ -30,9 +30,13 @@ pub fn fetch_page(
     after: Timestamp,
     before: Timestamp,
     cursor: Option<&str>,
+    sweet_city: bool,
 ) -> Result<Page, Problem> {
     let start = if group.is_some() { GROUP } else { MINE };
-    let query = format!("query={start}{FIELDS}");
+    let mut query = format!("query={start}{FIELDS}");
+    if sweet_city {
+        query = query.replace("iid mergedAt", "iid mergedAt author { username }");
+    }
     let variable = group.map(|g| format!("group={g}"));
     let (after, before) = (format!("after={after}"), format!("before={before}"));
     let cursor = cursor.map(|c| format!("cursor={c}"));
@@ -63,7 +67,13 @@ struct Connection {
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+struct Author {
+    username: String,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Node {
+    author: Option<Author>,
     iid: String,
     merged_at: Option<Timestamp>,
     source_branch: String,
@@ -99,6 +109,7 @@ fn to_mr(node: Node) -> Option<Mr> {
     let files = node.diff_stats.unwrap_or_default();
     let (added, deleted) = count(&node.source_branch, &node.target_branch, &files);
     Some(Mr {
+        author: node.author.map(|a| a.username),
         repo_id: node.project.id,
         repo: node.project.full_path,
         iid: node.iid.parse().ok()?,

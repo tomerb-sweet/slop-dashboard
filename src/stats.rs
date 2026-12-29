@@ -9,6 +9,8 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Mr {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author: Option<String>,
     /// The forge's ID for the repository, which stays when it moves or is renamed.
     pub repo_id: String,
     /// Its current path.
@@ -361,6 +363,7 @@ mod tests {
     }
     fn mr(repo: &str, when: &str, lines: u64) -> Mr {
         Mr {
+            author: None,
             repo_id: repo.into(),
             repo: repo.into(),
             iid: 1,

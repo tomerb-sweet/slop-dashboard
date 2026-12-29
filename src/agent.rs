@@ -144,7 +144,13 @@ pub fn run(forge: Forge, mode: Mode, date: Option<Date>, config: Config) -> Exit
         let (tx, refreshes) = channel();
         refresh.push(tx);
         let proxy = proxy.clone();
-        let history = dir.join("everyone.json");
+        let mut plan = Plan::groups(forge, groups);
+        plan.sweet_city = experiments.sweet_city;
+        let history = dir.join(if plan.sweet_city {
+            "everyone-author.json"
+        } else {
+            "everyone.json"
+        });
         std::thread::spawn(move || {
             let publish = |store: &Store| match serde_json::to_string(store) {
                 Ok(json) => {
@@ -155,7 +161,7 @@ pub fn run(forge: Forge, mode: Mode, date: Option<Date>, config: Config) -> Exit
             };
             match mode {
                 Mode::Mock => publish(&mock::everyone(Timestamp::now())),
-                _ => sync::run(Plan::groups(forge, groups), history, refreshes, publish),
+                _ => sync::run(plan, history, refreshes, publish),
             }
         });
     }

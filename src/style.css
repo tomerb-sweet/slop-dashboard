@@ -168,3 +168,12 @@ td:first-child,th:first-child{text-align:left;padding-left:0}
 .when .b{width:21%;padding-left:28px}
 .when .b i{display:block;height:9px;border-radius:0 3px 3px 0;background:var(--mute)}
 .next{margin-top:30px}
+.resident{cursor:pointer}
+.resident:hover .walker{transform:translateY(-5px)}
+.districts{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.districts div{background:#171e3d;padding:12px 18px;border-radius:10px;display:grid}
+.districts b{font:26px var(--num)}
+.districts small{color:var(--mute)}
+.districts div:first-child,.league td:last-child{color:#ffd894}
+.league .selected{background:#253157}
+.league svg{vertical-align:middle;margin-right:8px}

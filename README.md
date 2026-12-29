@@ -117,7 +117,7 @@ company = ["my-group", "another-group"]
 | `achievements` | Daily and monthly goals, behind the trophy button. Reaching one sets off fireworks, and monthly goals unlock building skins for good. |
 | `team`, `company` | Switch the city to everyone's merges in these GitLab groups or GitHub owners. Subgroups like `group/subgroup` work too, and so do single repositories on GitHub. |
 
-The team and company cities count merges per repository. They never read who made them. Their data covers the last 40 days and is updated every half hour. The first time, it can take several minutes to arrive.
+The team and company cities count merges per repository. By default they never read who made them. Their data covers the last 40 days and is updated every half hour. The first time, it can take several minutes to arrive.
 
 To compare with and without, `slop-meter --mock` uses the same settings on made-up data and runs next to the real app.
 
@@ -157,3 +157,21 @@ To compare with and without, `slop-meter --mock` uses the same settings on made-
 - `cargo run -- --mock` runs the app on made-up data, without a network. Something merges every 10 seconds.
 - `cargo run --example render -- page.html` writes the page as static HTML with the same made-up data. Add a `history.json` to use real data, and a date for another day.
 - `SLOP_METER_DATA_DIR` moves the data folder.
+
+### Weekly league
+
+Set `sweet_city = true` and `company = ["town", "harbor"]` under
+`[experiments]` with your own groups. Restart, switch to Company or Team
+and click Weekly league or a rooftop resident (the most recent credited
+author at that repository in the selected period). Try `cargo run -- --mock`
+with the same settings for sample data.
+
+Districts are top-level namespaces. Scores divide weekly credited merges by
+distinct active logins in each namespace. Tourist rewards repository breadth,
+Diplomat rewards namespace breadth and Janitor rewards positive net deletions.
+Ties share awards. Missing authors are skipped. Bots can participate.
+This is a local replay of visible activity, so permissions, local time zones
+and sync times can change standings. No presence server is involved.
+
+Enabling the league requests author logins for group merges and stores them
+locally in everyone-author.json. Quit and remove this file to clear the cache.

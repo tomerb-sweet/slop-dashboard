@@ -93,6 +93,7 @@ mod tests {
 
     fn mr(iid: u64, merged_at: i64, added: u64) -> Mr {
         Mr {
+            author: None,
             repo_id: "1".into(),
             repo: "a/b".into(),
             iid,
