@@ -101,10 +101,14 @@ pub(super) fn Cinema(
                         for rate in [1, 2, 4] {
                             button { "aria-pressed": pressed(rate == speed()), onclick: move |_| speed.set(rate), "{rate}×" }
                         }
-                        button { disabled: saving(),
+                        // Disabling it would take the focus, and Escape with it.
+                        button { "aria-disabled": pressed(saving()),
                             onclick: {
                                 let d = d.clone();
                                 move |_| {
+                                    if saving() {
+                                        return;
+                                    }
                                     let d = d.clone();
                                     saving.set(true);
                                     status.set("Saving…".into());
