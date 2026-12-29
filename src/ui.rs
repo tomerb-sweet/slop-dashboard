@@ -1,4 +1,5 @@
 //! The dashboard page. It only depends on its props, so it renders the same outside the desktop window.
+use crate::ai_factories;
 
 use std::time::Duration;
 
@@ -60,6 +61,7 @@ impl Scope {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Extras {
     pub clickable_periods: bool,
+    pub ai_factories: bool,
     pub daytime: Option<Daytime>,
     /// The ones to choose from. Empty without a choice.
     pub scopes: Vec<Scope>,
@@ -110,7 +112,7 @@ pub fn Page(
                     div { key: "{i}", class: "burst", style: "left:{x}%;top:{y}%;color:{color};animation-delay:{delay}s" }
                 }
             }
-            Scene { dashboard, period, daylight: extras.daytime == Some(Daytime::Day), crowd: extras.scope != Scope::Mine, forge, onopen }
+            Scene { dashboard, period, factories: extras.ai_factories, daylight: extras.daytime == Some(Daytime::Day), crowd: extras.scope != Scope::Mine, forge, onopen }
             if weather == Weather::Fog {
                 div { class: "mist" }
                 div { class: "mist far" }
@@ -162,6 +164,7 @@ pub fn Page(
             }
         }
         footer {
+            if extras.ai_factories { {ai_factories::Mix::new(d.mrs(period())).billboard()} }
             if let Some(version) = update {
                 a { href: update::PAGE, "Get Slop Meter {version}" }
             }
@@ -336,6 +339,7 @@ fn Scene(
     period: ReadSignal<Period>,
     daylight: ReadSignal<bool>,
     crowd: ReadSignal<bool>,
+    factories: bool,
     forge: Forge,
     onopen: EventHandler<String>,
 ) -> Element {
@@ -351,6 +355,7 @@ fn Scene(
     });
     let city = city.read();
     let d = dashboard.read();
+    let mix = factories.then(|| ai_factories::Mix::new(d.mrs(period())));
     let lit = lit_windows(d.mrs(period()), &d.groups, forge);
     let tower = Tower::new(lit.len());
     let when = d.names.when(period());
@@ -386,10 +391,13 @@ fn Scene(
                         path { d: "{b.dark_left.1}", fill: "{b.dark_left.0}" }
                         path { d: "{b.dark_right.1}", fill: "{b.dark_right.0}" }
                         path { d: "{b.lit}", fill: "#ffd894" }
+                        if let Some(agent) = mix.as_ref().and_then(|m| m.roofs.get(b.stat.repo.as_str())) {
+                            g { transform: "translate({b.x} {b.roof_y})", {agent.roof()} }
+                        }
                     }
                 }
                 for b in city.buildings.iter() {
-                    if let Some(y) = b.label {
+                    if let Some(y) = b.label.map(|y| if mix.as_ref().is_some_and(|m| m.roofs.contains_key(b.stat.repo.as_str())) { y - 18.0 } else { y }) {
                         text { key: "{b.stat.repo}", class: "name", x: "{b.x:.1}", y: "{y:.1}", {b.stat.name()} }
                     }
                 }
@@ -707,6 +715,7 @@ mod tests {
         assert!(signs.iter().all(|sign| !off.contains(sign)));
         let extras = Extras {
             clickable_periods: true,
+            ai_factories: true,
             daytime: Some(Daytime::Day),
             scopes: vec![Scope::Mine, Scope::Company],
             scope: Scope::Mine,

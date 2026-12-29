@@ -157,3 +157,15 @@ To compare with and without, `slop-meter --mock` uses the same settings on made-
 - `cargo run -- --mock` runs the app on made-up data, without a network. Something merges every 10 seconds.
 - `cargo run --example render -- page.html` writes the page as static HTML with the same made-up data. Add a `history.json` to use real data, and a date for another day.
 - `SLOP_METER_DATA_DIR` moves the data folder.
+
+### AI factories
+
+Set `ai_factories = true` under `[experiments]` and restart. Orange chimneys
+mark Claude, white labs Codex, glass pyramids Gemini and violet towers a mix.
+The footer shows the share of merges per agent in the selected period.
+Only explicit Generated with/by and Co-authored-by lines in MR/PR descriptions
+count. Missing markers mean unknown. These are self-reported credits, not
+measurements of code authorship. The app fetches descriptions only when
+enabled and saves only the classification alongside normal merge data in
+separate history-agent.json and everyone-agent.json caches. Allow time for
+the first backfill. Try it with `cargo run -- --mock`.

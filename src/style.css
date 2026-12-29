@@ -168,3 +168,4 @@ td:first-child,th:first-child{text-align:left;padding-left:0}
 .when .b{width:21%;padding-left:28px}
 .when .b i{display:block;height:9px;border-radius:0 3px 3px 0;background:var(--mute)}
 .next{margin-top:30px}
+.factory-board{display:flex;flex-wrap:wrap;gap:12px;margin-right:auto;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}

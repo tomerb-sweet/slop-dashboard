@@ -18,8 +18,12 @@ pub fn fetch_page(
     after: Timestamp,
     before: Timestamp,
     cursor: Option<&str>,
+    ai_factories: bool,
 ) -> Result<Page, Problem> {
-    let query = format!("query={QUERY}");
+    let mut query = format!("query={QUERY}");
+    if ai_factories {
+        query = query.replace("number mergedAt", "number mergedAt body");
+    }
     let search = format!(
         "search=is:pr is:merged {} merged:{}..{}",
         whose(group),
@@ -61,6 +65,7 @@ struct Connection {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Node {
+    body: Option<String>,
     number: u64,
     merged_at: Timestamp,
     head_ref_name: String,
@@ -102,6 +107,7 @@ fn to_mr(node: Node) -> Mr {
     });
     let (added, deleted) = count(&node.head_ref_name, &node.base_ref_name, &files);
     Mr {
+        agent: node.body.as_deref().and_then(crate::ai_factories::detect),
         repo_id: node.repository.id,
         repo: node.repository.name_with_owner,
         iid: node.number,

@@ -1,4 +1,5 @@
 pub mod agent;
+pub mod ai_factories;
 pub mod city;
 pub mod config;
 pub mod forge;

@@ -34,6 +34,7 @@ type Fetch<'a> = dyn Fn(Timestamp, Timestamp, Option<&str>) -> Result<Page, Prob
 /// What to fetch, and how often.
 pub struct Plan {
     forge: Forge,
+    pub ai_factories: bool,
     /// Whose merges. Empty for the user's own.
     groups: Vec<String>,
     /// How much to ask for at once.
@@ -46,6 +47,7 @@ impl Plan {
     pub fn mine(forge: Forge) -> Self {
         Plan {
             forge,
+            ai_factories: false,
             groups: Vec::new(),
             window: forge.window(),
             history: HISTORY,
@@ -57,6 +59,7 @@ impl Plan {
     pub fn groups(forge: Forge, groups: Vec<String>) -> Self {
         Plan {
             forge,
+            ai_factories: false,
             groups,
             window: forge.group_window(),
             history: GROUP_HISTORY,
@@ -106,7 +109,7 @@ pub fn run(plan: Plan, path: PathBuf, refresh: Receiver<()>, publish: impl Fn(&S
                 store.set_source(&host, &plan.groups);
                 let fetch = |after: Timestamp, before: Timestamp, cursor: Option<&str>| {
                     group_page(&plan.groups, cursor, |group, cursor| {
-                        forge.fetch_page(&host, group, after, before, cursor)
+                        forge.fetch_page(&host, group, after, before, cursor, plan.ai_factories)
                     })
                 };
                 step(&mut store, now, &plan, &fetch, &pause, &save)
@@ -242,6 +245,7 @@ mod tests {
     }
     fn mr(iid: u64) -> Mr {
         Mr {
+            agent: None,
             repo_id: "1".into(),
             repo: "a/b".into(),
             iid,

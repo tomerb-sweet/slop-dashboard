@@ -273,6 +273,7 @@ fn App() -> Element {
         }
         Extras {
             clickable_periods: experiments.clickable_periods,
+            ai_factories: experiments.ai_factories,
             daytime: experiments
                 .day_and_night
                 .then(|| Daytime::at(now.read().hour())),

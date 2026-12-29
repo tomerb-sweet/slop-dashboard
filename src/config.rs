@@ -22,6 +22,7 @@ pub struct Config {
 pub struct Experiments {
     /// Clicking a week or month shows its city.
     pub clickable_periods: bool,
+    pub ai_factories: bool,
     /// The sky follows the clock.
     pub day_and_night: bool,
     /// Goals, fireworks and building skins.

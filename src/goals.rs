@@ -183,6 +183,7 @@ mod tests {
             .iter()
             .enumerate()
             .map(|(i, (when, lines))| Mr {
+                agent: None,
                 repo_id: "1".into(),
                 repo: "a/b".into(),
                 iid: i as u64,

@@ -130,12 +130,18 @@ pub fn run(forge: Forge, mode: Mode, date: Option<Date>, config: Config) -> Exit
     let mut refresh = vec![refresh];
     std::thread::spawn({
         let proxy = proxy.clone();
-        let history = dir.join("history.json");
+        let mut plan = Plan::mine(forge);
+        plan.ai_factories = experiments.ai_factories;
+        let history = dir.join(if plan.ai_factories {
+            "history-agent.json"
+        } else {
+            "history.json"
+        });
         move || {
             let publish = |store: &Store| publish(store, &proxy);
             match mode {
                 Mode::Mock => mock::run(refreshes, publish),
-                _ => sync::run(Plan::mine(forge), history, refreshes, publish),
+                _ => sync::run(plan, history, refreshes, publish),
             }
         }
     });
@@ -144,7 +150,13 @@ pub fn run(forge: Forge, mode: Mode, date: Option<Date>, config: Config) -> Exit
         let (tx, refreshes) = channel();
         refresh.push(tx);
         let proxy = proxy.clone();
-        let history = dir.join("everyone.json");
+        let mut plan = Plan::groups(forge, groups);
+        plan.ai_factories = experiments.ai_factories;
+        let history = dir.join(if plan.ai_factories {
+            "everyone-agent.json"
+        } else {
+            "everyone.json"
+        });
         std::thread::spawn(move || {
             let publish = |store: &Store| match serde_json::to_string(store) {
                 Ok(json) => {
@@ -155,7 +167,7 @@ pub fn run(forge: Forge, mode: Mode, date: Option<Date>, config: Config) -> Exit
             };
             match mode {
                 Mode::Mock => publish(&mock::everyone(Timestamp::now())),
-                _ => sync::run(Plan::groups(forge, groups), history, refreshes, publish),
+                _ => sync::run(plan, history, refreshes, publish),
             }
         });
     }
