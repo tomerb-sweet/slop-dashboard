@@ -1,5 +1,7 @@
 //! The dashboard page. It only depends on its props, so it renders the same outside the desktop window.
 
+mod cinema;
+
 use std::time::Duration;
 
 use dioxus::prelude::*;
@@ -60,6 +62,7 @@ impl Scope {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Extras {
     pub clickable_periods: bool,
+    pub cinema: bool,
     pub daytime: Option<Daytime>,
     /// The ones to choose from. Empty without a choice.
     pub scopes: Vec<Scope>,
@@ -88,6 +91,7 @@ pub fn Page(
     #[props(default)] onskin: EventHandler<Skin>,
 ) -> Element {
     let mut table = use_signal(|| false);
+    let mut cinema_open = use_signal(|| false);
     let mut goals_open = use_signal(|| false);
     let mut period = use_signal(Period::default);
     let d = dashboard.read();
@@ -162,6 +166,7 @@ pub fn Page(
             }
         }
         footer {
+            if extras.cinema { button {onclick:move |_|cinema_open.set(true), "▶ Cinema"} }
             if let Some(version) = update {
                 a { href: update::PAGE, "Get Slop Meter {version}" }
             }
@@ -179,6 +184,7 @@ pub fn Page(
                 }
             }
         }
+        if cinema_open() { cinema::Cinema { dashboard: d.clone(), initial:period(), onclose:move |_|cinema_open.set(false) } }
         if table() {
             Numbers { dashboard, forge, onclose: move |_| table.set(false) }
         }
@@ -707,6 +713,7 @@ mod tests {
         assert!(signs.iter().all(|sign| !off.contains(sign)));
         let extras = Extras {
             clickable_periods: true,
+            cinema: true,
             daytime: Some(Daytime::Day),
             scopes: vec![Scope::Mine, Scope::Company],
             scope: Scope::Mine,

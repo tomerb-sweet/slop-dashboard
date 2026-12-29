@@ -157,3 +157,15 @@ To compare with and without, `slop-meter --mock` uses the same settings on made-
 - `cargo run -- --mock` runs the app on made-up data, without a network. Something merges every 10 seconds.
 - `cargo run --example render -- page.html` writes the page as static HTML with the same made-up data. Add a `history.json` to use real data, and a date for another day.
 - `SLOP_METER_DATA_DIR` moves the data folder.
+
+### Slop Cinema
+
+Enable `cinema = true` in `[experiments]`, restart and click Cinema.
+Replay the day, week or month in merge order. Pause, scrub to any merge
+or switch speed. The skyline reserves lots for the 16 repositories with
+the most changed lines. Totals include all merges. The final frame opens
+a recap. Close and reopen to pick up new syncs.
+
+Save GIF writes a looping pixel-art animation to your home folder.
+It includes timestamps and totals but omits repository and author names.
+Long exports sample up to 100 steps. Try `cargo run -- --mock` for a demo.

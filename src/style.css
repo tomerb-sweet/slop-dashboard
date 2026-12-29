@@ -168,3 +168,4 @@ td:first-child,th:first-child{text-align:left;padding-left:0}
 .when .b{width:21%;padding-left:28px}
 .when .b i{display:block;height:9px;border-radius:0 3px 3px 0;background:var(--mute)}
 .next{margin-top:30px}
+.cinema svg,.cinema input{width:100%;display:block;margin:14px 0;accent-color:#7ad5c8}.cinema p{margin-top:12px;color:var(--mute)}

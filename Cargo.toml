@@ -7,6 +7,8 @@ repository = "https://github.com/yuvald-sweet-security/slop-dashboard"
 publish = false
 
 [dependencies]
+gif = "0.14"
+font8x8 = "0.3"
 dioxus = { version = "=0.7.10", default-features = false, features = ["desktop", "macro", "html", "signals", "hooks", "launch"] }
 jiff = { version = "0.2", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
