@@ -183,7 +183,6 @@ mod tests {
             .iter()
             .enumerate()
             .map(|(i, (when, lines))| Mr {
-                author: None,
                 repo_id: "1".into(),
                 repo: "a/b".into(),
                 iid: i as u64,
@@ -192,7 +191,7 @@ mod tests {
                     .unwrap()
                     .as_second(),
                 added: *lines,
-                deleted: 0,
+                ..Default::default()
             })
             .collect();
         let mine = Dashboard::new(&mrs, Some(0), &now, None);

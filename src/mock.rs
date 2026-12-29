@@ -6,6 +6,8 @@ use std::time::Duration;
 use jiff::Timestamp;
 
 use crate::config::Experiments;
+use crate::credit::Tool;
+use crate::sites::{Site, State};
 use crate::stats::Mr;
 use crate::store::Store;
 use crate::weather::{Place, Report, Weather};
@@ -46,13 +48,14 @@ impl Dice {
         let repo = self.roll(16).min(self.roll(16)) as usize;
         let size = 1 << self.roll(10);
         Mr {
-            author: Some(format!("builder{}", iid % 9)),
             repo_id: REPOS[repo].into(),
             repo: REPOS[repo].into(),
             iid,
             merged_at,
             added: self.roll(size * 2) + 1,
             deleted: self.roll(size),
+            tool: Tool::ALL.get(iid as usize % 6).copied(),
+            author: Some(format!("builder{}", iid % 9)),
         }
     }
 }
@@ -84,6 +87,25 @@ pub fn rename_groups(experiments: &mut Experiments) {
             .map(String::from)
             .into();
     }
+}
+
+/// Open work in every state.
+pub fn sites() -> Vec<Site> {
+    [
+        ("downtown/neon", State::Failed),
+        ("harbor/reactor", State::Running),
+        ("downtown/sprawl", State::Fixed),
+        ("downtown/ramen", State::Draft),
+        ("uptown/crane", State::Open),
+    ]
+    .into_iter()
+    .zip(9_001..)
+    .map(|((repo, state), id)| Site {
+        repo: repo.into(),
+        id,
+        state,
+    })
+    .collect()
 }
 
 /// Everyone's merges, for the team and company experiments.

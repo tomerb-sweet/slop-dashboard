@@ -106,8 +106,12 @@ New ideas start out turned off. Turn on the ones you want at the end of `config.
 clickable_periods = true
 day_and_night = true
 achievements = true
+living_city = true
+cinema = true
+ai_factories = true
 team = ["my-group"]
 company = ["my-group", "another-group"]
+league = true
 ```
 
 | | |
@@ -115,9 +119,19 @@ company = ["my-group", "another-group"]
 | `clickable_periods` | Click the week or month to see its whole city, and again to go back. |
 | `day_and_night` | The sky follows your clock: dawn from 5:00, day from 7:00, dusk from 17:00, night from 19:00. |
 | `achievements` | Daily and monthly goals, behind the trophy button. Reaching one sets off fireworks, and monthly goals unlock building skins for good. |
+| `living_city` | Your open MRs or PRs stand on the roofs, and in a list below the city: scaffolds are drafts, cranes are open, a light means that checks are running, and flames that they failed. A fire truck comes when they pass again. |
+| `cinema` | Replay the day, week or month merge by merge, behind the play button, and save it as a GIF in your home folder. The GIF has dates and totals, but no names of repositories or people. |
+| `ai_factories` | A factory on the roof shows which AI tool made the slop: Claude, Codex, Gemini or a mix. The shares are below the city. |
 | `team`, `company` | Switch the city to everyone's merges in these GitLab groups or GitHub owners. Subgroups like `group/subgroup` work too, and so do single repositories on GitHub. |
+| `league` | Shows who is behind the merges of the team and company cities: whoever merged last in a repository stands on its roof, and the podium button opens this week's standings. |
 
-The team and company cities count merges per repository. By default they never read who made them. Their data covers the last 40 days and is updated every half hour. The first time, it can take several minutes to arrive.
+The team and company cities count merges per repository. Unless you turn on the league, they never read who made them. Their data covers the last 40 days and is updated every half hour. The first time, it can take several minutes to arrive.
+
+In the league, a district's score is its merges per person. Tourist is for the most repositories, Diplomat for the most districts and Janitor for the most lines deleted on balance. Bots take part too. The logins stay in `everyone.json` on your computer, and turning the league off removes them the next time the app syncs. Turning it on fetches the 40 days again.
+
+The living city asks for your 30 most recently updated open MRs or PRs every two minutes while the window is open, and saves nothing. It only appears in your own city, not on past dates.
+
+The AI factories go by lines like "Generated with" and "Co-authored-by" in the descriptions of MRs and PRs. Without one, a merge counts as unknown. The app keeps only the name of the tool, not the description. Turning this on fetches the history again.
 
 To compare with and without, `slop-meter --mock` uses the same settings on made-up data and runs next to the real app.
 
@@ -142,9 +156,13 @@ To compare with and without, `slop-meter --mock` uses the same settings on made-
 | `src/weather.rs`, `src/location.rs` | the weather, and where to take it from |
 | `src/setup.rs` | what to do when the tool is missing or not logged in |
 | `src/sync.rs` | when to fetch |
+| `src/credit.rs` | which AI tool a description credits |
+| `src/sites.rs` | open MRs and PRs |
+| `src/league.rs` | the standings |
 | `src/goals.rs` | achievements and skins |
 | `src/stats.rs` | days, weeks and months |
-| `src/city.rs`, `src/ui.rs`, `src/style.css`, `src/idle.js` | the page |
+| `src/cinema.rs` | the replay and the GIF |
+| `src/city.rs`, `src/ui.rs`, `src/ui/`, `src/style.css`, `src/idle.js` | the page |
 | `src/agent.rs`, `src/window.rs` | the two processes |
 | `src/update.rs` | the check for a newer version |
 | `src/mock.rs` | made-up data for `--mock` |
@@ -157,21 +175,3 @@ To compare with and without, `slop-meter --mock` uses the same settings on made-
 - `cargo run -- --mock` runs the app on made-up data, without a network. Something merges every 10 seconds.
 - `cargo run --example render -- page.html` writes the page as static HTML with the same made-up data. Add a `history.json` to use real data, and a date for another day.
 - `SLOP_METER_DATA_DIR` moves the data folder.
-
-### Weekly league
-
-Set `sweet_city = true` and `company = ["town", "harbor"]` under
-`[experiments]` with your own groups. Restart, switch to Company or Team
-and click Weekly league or a rooftop resident (the most recent credited
-author at that repository in the selected period). Try `cargo run -- --mock`
-with the same settings for sample data.
-
-Districts are top-level namespaces. Scores divide weekly credited merges by
-distinct active logins in each namespace. Tourist rewards repository breadth,
-Diplomat rewards namespace breadth and Janitor rewards positive net deletions.
-Ties share awards. Missing authors are skipped. Bots can participate.
-This is a local replay of visible activity, so permissions, local time zones
-and sync times can change standings. No presence server is involved.
-
-Enabling the league requests author logins for group merges and stores them
-locally in everyone-author.json. Quit and remove this file to clear the cache.

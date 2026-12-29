@@ -1,18 +1,26 @@
 //! The dashboard page. It only depends on its props, so it renders the same outside the desktop window.
 
-mod sweet_city;
+mod cinema;
+mod factories;
+mod league;
+mod sites;
 
+use std::collections::HashMap;
 use std::time::Duration;
 
 use dioxus::prelude::*;
 
-use crate::city::{COLORS, Car, City, H, Look, Tower, W};
+use crate::city::{Building, COLORS, Car, City, H, Look, Tower, W};
 use crate::forge::{Forge, Problem};
 use crate::goals::{Goal, Goals, Skin};
+use crate::league::latest_authors;
 use crate::setup::{Guide, Step};
+use crate::sites::Site;
 use crate::stats::{Dashboard, Groups, Mr, Period, Row, Summary, full};
 use crate::update;
 use crate::weather::{Daytime, Weather};
+
+pub use sites::Work;
 
 pub const CSS: &str = include_str!("style.css");
 /// Gives the document the class `idle` while nobody uses the window.
@@ -62,7 +70,14 @@ impl Scope {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Extras {
     pub clickable_periods: bool,
-    pub sweet_city: bool,
+    /// The user's open MRs or PRs. Only their own city shows them.
+    pub work: Option<Work>,
+    /// Shows who merged what. The user's own city never does.
+    pub league: bool,
+    /// Shows the AI tools that the merges credit.
+    pub factories: bool,
+    /// Offers the replay.
+    pub cinema: bool,
     pub daytime: Option<Daytime>,
     /// The ones to choose from. Empty without a choice.
     pub scopes: Vec<Scope>,
@@ -91,14 +106,17 @@ pub fn Page(
     #[props(default)] onskin: EventHandler<Skin>,
 ) -> Element {
     let mut table = use_signal(|| false);
-    let mut standings = use_signal(|| None::<String>);
-    let enabled = extras.sweet_city && extras.scope != Scope::Mine;
+    // With the name of who was clicked, if any.
+    let mut standings = use_signal(|| None::<Option<String>>);
+    let mut cinema_open = use_signal(|| false);
     let mut goals_open = use_signal(|| false);
     let mut period = use_signal(Period::default);
     let d = dashboard.read();
     let shown = d.summary(period());
     let when = d.names.when(period());
     let mut toggle = move |p| period.set(if period() == p { Period::Day } else { p });
+    let work = extras.work.filter(|_| extras.scope == Scope::Mine);
+    let league = extras.league && extras.scope != Scope::Mine;
     let guide = problem
         .as_ref()
         .and_then(|p| Guide::new(p, forge, host.as_deref()));
@@ -115,7 +133,7 @@ pub fn Page(
                     div { key: "{i}", class: "burst", style: "left:{x}%;top:{y}%;color:{color};animation-delay:{delay}s" }
                 }
             }
-            Scene { dashboard, period, residents: enabled, onresident: move |name| standings.set(Some(name)), daylight: extras.daytime == Some(Daytime::Day), crowd: extras.scope != Scope::Mine, forge, onopen }
+            Scene { dashboard, period, factories: extras.factories, league, onperson: move |name| standings.set(Some(Some(name))), sites: work.as_ref().map(|w| w.sites.clone()).unwrap_or_default(), daylight: extras.daytime == Some(Daytime::Day), crowd: extras.scope != Scope::Mine, forge, onopen }
             if weather == Weather::Fog {
                 div { class: "mist" }
                 div { class: "mist far" }
@@ -167,9 +185,29 @@ pub fn Page(
             }
         }
         footer {
-            if enabled { button { onclick:move |_| standings.set(Some(String::new())), "Weekly league" } }
+            if extras.factories {
+                {factories::shares(d.mrs(period()))}
+            }
+            if let Some(work) = work {
+                sites::SiteList { work, forge, onopen }
+            }
             if let Some(version) = update {
                 a { href: update::PAGE, "Get Slop Meter {version}" }
+            }
+            if league {
+                button { "aria-label": "League", onclick: move |_| standings.set(Some(None)),
+                    svg { view_box: "0 0 18 18",
+                        path { d: "M1.5 15.5v-5h5v-7h5v5h5v7zM6.5 10.5v5M11.5 8.5v7" }
+                    }
+                }
+            }
+            if extras.cinema {
+                button { "aria-label": "Cinema", onclick: move |_| cinema_open.set(true),
+                    svg { view_box: "0 0 18 18",
+                        rect { x: "1.5", y: "3", width: "15", height: "12", rx: "2" }
+                        path { d: "M7.3 6.2v5.6l4.6-2.8z" }
+                    }
+                }
             }
             if extras.goals.is_some() {
                 button { "aria-label": "Goals", onclick: move |_| goals_open.set(true),
@@ -185,7 +223,12 @@ pub fn Page(
                 }
             }
         }
-        if enabled { if let Some(name) = standings() { sweet_city::League { dashboard, name, onclose: move |_| standings.set(None) } } }
+        if let Some(selected) = standings().filter(|_| league) {
+            league::Standings { dashboard, selected, onclose: move |_| standings.set(None) }
+        }
+        if cinema_open() {
+            cinema::Cinema { dashboard, initial: period(), onclose: move |_| cinema_open.set(false) }
+        }
         if table() {
             Numbers { dashboard, forge, onclose: move |_| table.set(false) }
         }
@@ -343,8 +386,10 @@ fn Scene(
     period: ReadSignal<Period>,
     daylight: ReadSignal<bool>,
     crowd: ReadSignal<bool>,
-    residents: bool,
-    onresident: EventHandler<String>,
+    sites: Vec<Site>,
+    factories: bool,
+    league: bool,
+    onperson: EventHandler<String>,
     forge: Forge,
     onopen: EventHandler<String>,
 ) -> Element {
@@ -360,10 +405,38 @@ fn Scene(
     });
     let city = city.read();
     let d = dashboard.read();
-    let visitors = residents.then(|| sweet_city::visitors(d.mrs(period())));
     let lit = lit_windows(d.mrs(period()), &d.groups, forge);
     let tower = Tower::new(lit.len());
     let when = d.names.when(period());
+    // The first one is the most urgent.
+    let site_of = |repo: &str| sites.iter().find(|s| s.repo == repo);
+    let roofs = if factories {
+        factories::roofs(d.mrs(period()))
+    } else {
+        HashMap::new()
+    };
+    let people = if league {
+        latest_authors(d.mrs(period()))
+    } else {
+        Default::default()
+    };
+    // How far up names move, to stay clear of what is on the roof.
+    let rise = |repo: &str| match (
+        site_of(repo),
+        roofs.contains_key(repo) || people.contains_key(repo),
+    ) {
+        (Some(_), _) => 32.0,
+        (None, true) => 18.0,
+        (None, false) => 0.0,
+    };
+    // People stand next to a factory.
+    let person_x = |b: &Building| {
+        if roofs.contains_key(b.stat.repo.as_str()) {
+            b.x - 20.0
+        } else {
+            b.x
+        }
+    };
     let (left, top, width, bottom) = (Tower::X, Tower::TOP, Tower::WIDTH, Tower::BOTTOM);
     rsx! {
         div { class: "scene",
@@ -396,21 +469,46 @@ fn Scene(
                         path { d: "{b.dark_left.1}", fill: "{b.dark_left.0}" }
                         path { d: "{b.dark_right.1}", fill: "{b.dark_right.0}" }
                         path { d: "{b.lit}", fill: "#ffd894" }
+                        if let Some(tool) = roofs.get(b.stat.repo.as_str()) {
+                            g { transform: "translate({b.x:.1} {b.roof_y + 12.0:.1})", {factories::icon(*tool)} }
+                        }
+                    }
+                }
+                for b in city.buildings.iter() {
+                    if let Some(site) = site_of(&b.stat.repo) {
+                        g { key: "{b.stat.repo}", class: "site", transform: "translate({b.x + 18.0:.1} {b.roof_y + 12.0:.1})",
+                            onmouseenter: {
+                                let next = Tip { x: b.x + 18.0, y: b.roof_y - 30.0, text: format!("{} · {}", site.name(), site.state.label()) };
+                                move |_| tip.set(Some(next.clone()))
+                            },
+                            onmouseleave: move |_| tip.set(None),
+                            onclick: {
+                                let path = site.path(forge);
+                                move |_| onopen.call(path.clone())
+                            },
+                            {sites::icon(site.state)}
+                        }
+                    }
+                }
+                for b in city.buildings.iter() {
+                    if let Some(name) = people.get(b.stat.repo.as_str()).map(|name| name.to_string()) {
+                        g { key: "{b.stat.repo}", class: "person", transform: "translate({person_x(b):.1} {b.roof_y + 14.0:.1})",
+                            onmouseenter: {
+                                let next = Tip { x: person_x(b), y: b.roof_y - 16.0, text: name.clone() };
+                                move |_| tip.set(Some(next.clone()))
+                            },
+                            onmouseleave: move |_| tip.set(None),
+                            onclick: {
+                                let name = name.clone();
+                                move |_| onperson.call(name.clone())
+                            },
+                            {league::avatar(&name)}
+                        }
                     }
                 }
                 for b in city.buildings.iter() {
                     if let Some(y) = b.label {
-                        text { key: "{b.stat.repo}", class: "name", x: "{b.x:.1}", y: "{y:.1}", {b.stat.name()} }
-                    }
-                }
-                if let Some(visitors) = visitors {
-                    for b in city.buildings.iter() {
-                        if let Some(name) = visitors.get(b.stat.repo.as_str()) {
-                            g { class:"resident", transform:"translate({b.x} {b.roof_y+14.0})", onclick:{ let login=name.to_string(); move |_| onresident.call(login.clone()) },
-                                title { "{name} · Weekly league" }
-                                {sweet_city::avatar(name)}
-                            }
-                        }
+                        text { key: "{b.stat.repo}", class: "name", x: "{b.x:.1}", y: "{y - rise(&b.stat.repo):.1}", {b.stat.name()} }
                     }
                 }
                 ellipse { cx: "{left + width / 2.0}", cy: "{bottom}", rx: "210", ry: "24", class: "ground", fill: "#0d1122" }
@@ -721,13 +819,24 @@ mod tests {
             "class=\"burst\"",
             "class=\"clickable\"",
             "aria-label=\"Goals\"",
+            "aria-label=\"Cinema\"",
+            "class=\"factory\"",
+            "class=\"shares\"",
             ">Company<",
+            "class=\"sites\"",
+            "class=\"site\"",
         ];
         let off = render(d.clone(), None);
         assert!(signs.iter().all(|sign| !off.contains(sign)));
         let extras = Extras {
             clickable_periods: true,
-            sweet_city: true,
+            work: Some(Work {
+                sites: mock::sites(),
+                note: None,
+            }),
+            league: true,
+            factories: true,
+            cinema: true,
             daytime: Some(Daytime::Day),
             scopes: vec![Scope::Mine, Scope::Company],
             scope: Scope::Mine,
@@ -739,6 +848,25 @@ mod tests {
         for sign in signs {
             assert!(on.contains(sign), "{sign}");
         }
+    }
+
+    #[test]
+    fn names_of_people_only_show_with_the_league_and_never_in_ones_own_city() {
+        let now: Zoned = "2026-12-22T12:00[UTC]".parse().unwrap();
+        let store = mock::everyone(now.timestamp());
+        let d = Dashboard::of_team(&store.mrs, store.covered_from, &now, None);
+        let shows = |league, scope| {
+            let extras = Extras {
+                league,
+                scope,
+                ..Default::default()
+            };
+            let html = render_with(Forge::GitLab, d.clone(), None, extras);
+            html.contains("aria-label=\"League\"") || html.contains("class=\"person\"")
+        };
+        assert!(shows(true, Scope::Company));
+        assert!(!shows(false, Scope::Company));
+        assert!(!shows(true, Scope::Mine));
     }
 
     #[test]

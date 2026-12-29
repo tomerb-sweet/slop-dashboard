@@ -7,10 +7,10 @@ use jiff::civil::Date;
 use jiff::{ToSpan, Zoned, tz::TimeZone};
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+use crate::credit::Tool;
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Mr {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub author: Option<String>,
     /// The forge's ID for the repository, which stays when it moves or is renamed.
     pub repo_id: String,
     /// Its current path.
@@ -20,6 +20,12 @@ pub struct Mr {
     /// Lines that count as slop; see `forge::count`.
     pub added: u64,
     pub deleted: u64,
+    /// The AI tool that its description credits, if `Details` asks for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool: Option<Tool>,
+    /// The login of who opened it, if `Details` asks for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author: Option<String>,
 }
 
 impl Mr {
@@ -69,6 +75,11 @@ impl Groups {
         };
         let depth = (0..).find(|d| mrs.is_empty() || splits(*d)).unwrap_or(0);
         Groups::new(mrs, depth)
+    }
+
+    /// The part of a repository's path that names its group.
+    pub fn part_of<'a>(&self, repo: &'a str) -> &'a str {
+        part(repo, self.depth)
     }
 
     pub fn of(&self, repo: &str) -> usize {
@@ -363,13 +374,12 @@ mod tests {
     }
     fn mr(repo: &str, when: &str, lines: u64) -> Mr {
         Mr {
-            author: None,
             repo_id: repo.into(),
             repo: repo.into(),
             iid: 1,
             merged_at: at(when).timestamp().as_second(),
             added: lines,
-            deleted: 0,
+            ..Default::default()
         }
     }
     fn build(mrs: &[Mr], from: &str) -> Dashboard {

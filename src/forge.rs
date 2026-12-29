@@ -37,6 +37,15 @@ impl From<String> for Problem {
     }
 }
 
+/// What to fetch about each merge on top of what the city needs.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Details {
+    /// The AI tools that its description credits.
+    pub tools: bool,
+    pub authors: bool,
+}
+
 #[derive(Debug)]
 pub struct Page {
     pub mrs: Vec<Mr>,
@@ -120,12 +129,30 @@ impl Forge {
         after: Timestamp,
         before: Timestamp,
         cursor: Option<&str>,
-        sweet_city: bool,
+        details: Details,
     ) -> Result<Page, Problem> {
         match self {
-            Forge::GitLab => gitlab::fetch_page(host, group, after, before, cursor, sweet_city),
-            Forge::GitHub => github::fetch_page(group, after, before, cursor, sweet_city),
+            Forge::GitLab => gitlab::fetch_page(host, group, after, before, cursor, details),
+            Forge::GitHub => github::fetch_page(group, after, before, cursor, details),
         }
+    }
+}
+
+impl Details {
+    /// The query's extra fields: `description` and `author`, as the forge calls them.
+    pub fn fields(self, description: &str, author: &str) -> String {
+        let mut out = String::new();
+        for field in [
+            self.tools.then_some(description),
+            self.authors.then_some(author),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            out.push(' ');
+            out.push_str(field);
+        }
+        out
     }
 }
 

@@ -3,7 +3,8 @@
 use jiff::Timestamp;
 use serde::Deserialize;
 
-use crate::forge::{FileStat, Page, PageInfo, Problem, count, parse, run};
+use crate::credit;
+use crate::forge::{Details, FileStat, Page, PageInfo, Problem, count, parse, run};
 use crate::stats::Mr;
 
 pub const HOST: &str = "github.com";
@@ -11,19 +12,18 @@ const QUERY: &str = "query($search: String!, $cursor: String) { \
     search(query: $search, type: ISSUE, first: 25, after: $cursor) { \
     pageInfo { hasNextPage endCursor } \
     nodes { ... on PullRequest { number mergedAt headRefName baseRefName additions deletions repository { id nameWithOwner } \
-    files(first: 100) { nodes { path additions deletions } } } } } }";
+    files(first: 100) { nodes { path additions deletions } }";
+const END: &str = " } } } }";
 
 pub fn fetch_page(
     group: Option<&str>,
     after: Timestamp,
     before: Timestamp,
     cursor: Option<&str>,
-    sweet_city: bool,
+    details: Details,
 ) -> Result<Page, Problem> {
-    let mut query = format!("query={QUERY}");
-    if sweet_city {
-        query = query.replace("number mergedAt", "number mergedAt author { login }");
-    }
+    let extra = details.fields("body", "author { login }");
+    let query = format!("query={QUERY}{extra}{END}");
     let search = format!(
         "search=is:pr is:merged {} merged:{}..{}",
         whose(group),
@@ -64,13 +64,7 @@ struct Connection {
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Author {
-    login: String,
-}
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
 struct Node {
-    author: Option<Author>,
     number: u64,
     merged_at: Timestamp,
     head_ref_name: String,
@@ -79,6 +73,12 @@ struct Node {
     deletions: u64,
     repository: Repository,
     files: Option<Files>,
+    body: Option<String>,
+    author: Option<Author>,
+}
+#[derive(Deserialize)]
+struct Author {
+    login: String,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -112,13 +112,14 @@ fn to_mr(node: Node) -> Mr {
     });
     let (added, deleted) = count(&node.head_ref_name, &node.base_ref_name, &files);
     Mr {
-        author: node.author.map(|a| a.login),
         repo_id: node.repository.id,
         repo: node.repository.name_with_owner,
         iid: node.number,
         merged_at: node.merged_at.as_second(),
         added,
         deleted,
+        tool: node.body.as_deref().and_then(credit::detect),
+        author: node.author.map(|a| a.login),
     }
 }
 
