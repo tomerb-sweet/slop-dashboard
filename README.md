@@ -106,6 +106,7 @@ New ideas start out turned off. Turn on the ones you want at the end of `config.
 clickable_periods = true
 day_and_night = true
 achievements = true
+living_city = true
 team = ["my-group"]
 company = ["my-group", "another-group"]
 ```
@@ -115,9 +116,12 @@ company = ["my-group", "another-group"]
 | `clickable_periods` | Click the week or month to see its whole city, and again to go back. |
 | `day_and_night` | The sky follows your clock: dawn from 5:00, day from 7:00, dusk from 17:00, night from 19:00. |
 | `achievements` | Daily and monthly goals, behind the trophy button. Reaching one sets off fireworks, and monthly goals unlock building skins for good. |
+| `living_city` | Your open MRs or PRs stand on the roofs, and in a list below the city: scaffolds are drafts, cranes are open, a light means that checks are running, and flames that they failed. A fire truck comes when they pass again. |
 | `team`, `company` | Switch the city to everyone's merges in these GitLab groups or GitHub owners. Subgroups like `group/subgroup` work too, and so do single repositories on GitHub. |
 
 The team and company cities count merges per repository. They never read who made them. Their data covers the last 40 days and is updated every half hour. The first time, it can take several minutes to arrive.
+
+The living city asks for your 30 most recently updated open MRs or PRs every two minutes while the window is open, and saves nothing. It only appears in your own city, not on past dates.
 
 To compare with and without, `slop-meter --mock` uses the same settings on made-up data and runs next to the real app.
 
@@ -142,9 +146,10 @@ To compare with and without, `slop-meter --mock` uses the same settings on made-
 | `src/weather.rs`, `src/location.rs` | the weather, and where to take it from |
 | `src/setup.rs` | what to do when the tool is missing or not logged in |
 | `src/sync.rs` | when to fetch |
+| `src/sites.rs` | open MRs and PRs |
 | `src/goals.rs` | achievements and skins |
 | `src/stats.rs` | days, weeks and months |
-| `src/city.rs`, `src/ui.rs`, `src/style.css`, `src/idle.js` | the page |
+| `src/city.rs`, `src/ui.rs`, `src/ui/`, `src/style.css`, `src/idle.js` | the page |
 | `src/agent.rs`, `src/window.rs` | the two processes |
 | `src/update.rs` | the check for a newer version |
 | `src/mock.rs` | made-up data for `--mock` |
@@ -157,18 +162,3 @@ To compare with and without, `slop-meter --mock` uses the same settings on made-
 - `cargo run -- --mock` runs the app on made-up data, without a network. Something merges every 10 seconds.
 - `cargo run --example render -- page.html` writes the page as static HTML with the same made-up data. Add a `history.json` to use real data, and a date for another day.
 - `SLOP_METER_DATA_DIR` moves the data folder.
-
-### Living city
-
-Set `living_city = true` under `[experiments]` and restart. In Mine,
-the window polls the 30 most recently updated open MRs or PRs you authored
-every two minutes through the existing forge CLI. This is current activity,
-including when you expand this week or month. Historical dates and group
-views hide it. No open-work history is saved.
-
-Click a rooftop or the scrolling work list to open a request. Failures
-take priority when several requests share a building. The list also covers
-repositories with no merges. Scaffolds mark drafts, cranes mark open work,
-a light means checks are running and flames mark failed checks. A fire truck
-appears for one refresh after a failure recovers. Try `cargo run -- --mock`
-to see the different states offline.

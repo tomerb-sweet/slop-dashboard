@@ -9,6 +9,7 @@ pub mod location;
 pub mod mock;
 pub mod platform;
 pub mod setup;
+pub mod sites;
 pub mod stats;
 pub mod store;
 pub mod sync;
