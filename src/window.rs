@@ -273,6 +273,8 @@ fn App() -> Element {
         }
         Extras {
             clickable_periods: experiments.clickable_periods,
+            living_city: experiments.living_city && date().is_none(),
+            demo_sites: store.read().host.is_none() && store.read().synced_to.is_some(),
             daytime: experiments
                 .day_and_night
                 .then(|| Daytime::at(now.read().hour())),

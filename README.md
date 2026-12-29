@@ -157,3 +157,18 @@ To compare with and without, `slop-meter --mock` uses the same settings on made-
 - `cargo run -- --mock` runs the app on made-up data, without a network. Something merges every 10 seconds.
 - `cargo run --example render -- page.html` writes the page as static HTML with the same made-up data. Add a `history.json` to use real data, and a date for another day.
 - `SLOP_METER_DATA_DIR` moves the data folder.
+
+### Living city
+
+Set `living_city = true` under `[experiments]` and restart. In Mine,
+the window polls the 30 most recently updated open MRs or PRs you authored
+every two minutes through the existing forge CLI. This is current activity,
+including when you expand this week or month. Historical dates and group
+views hide it. No open-work history is saved.
+
+Click a rooftop or the scrolling work list to open a request. Failures
+take priority when several requests share a building. The list also covers
+repositories with no merges. Scaffolds mark drafts, cranes mark open work,
+a light means checks are running and flames mark failed checks. A fire truck
+appears for one refresh after a failure recovers. Try `cargo run -- --mock`
+to see the different states offline.

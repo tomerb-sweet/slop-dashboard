@@ -168,3 +168,16 @@ td:first-child,th:first-child{text-align:left;padding-left:0}
 .when .b{width:21%;padding-left:28px}
 .when .b i{display:block;height:9px;border-radius:0 3px 3px 0;background:var(--mute)}
 .next{margin-top:30px}
+.worksite{cursor:pointer}
+.site-list{margin-right:auto;min-width:0;display:flex;align-items:center;overflow-x:auto;gap:8px;font-size:12px;color:var(--mute)}
+.site-list button{display:flex;white-space:nowrap;align-items:center;gap:6px;opacity:1;text-align:left;background:#161d39;border-radius:8px;color:var(--ink)}
+.site-list small{display:block;color:var(--mute)}
+.site-list svg{width:26px;stroke:none}
+@media(prefers-reduced-motion:no-preference){
+.flame{animation:flicker .4s infinite alternate;transform-box:fill-box;transform-origin:bottom}
+.signal-light{animation:flash-site .75s infinite alternate}
+.hook{animation:hoist 3s infinite alternate;transform-box:fill-box;transform-origin:top}
+}
+@keyframes flicker{to{transform:scale(.88,1.15) skewX(7deg)}}
+@keyframes flash-site{to{opacity:.2}}
+@keyframes hoist{to{transform:scaleY(.45)}}
