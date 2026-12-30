@@ -135,10 +135,11 @@ pub fn run(forge: Forge, mode: Mode, date: Option<Date>, config: Config) -> Exit
     std::thread::spawn({
         let proxy = proxy.clone();
         let history = dir.join("history.json");
+        let demo = experiments.clone();
         move || {
             let publish = |store: &Store| publish(store, &proxy);
             match mode {
-                Mode::Mock => mock::run(refreshes, publish),
+                Mode::Mock => mock::run(refreshes, publish, &demo),
                 _ => sync::run(Plan::mine(forge, details), history, refreshes, publish),
             }
         }
@@ -149,17 +150,33 @@ pub fn run(forge: Forge, mode: Mode, date: Option<Date>, config: Config) -> Exit
         refresh.push(tx);
         let proxy = proxy.clone();
         let history = dir.join("everyone.json");
+        let archive = experiments
+            .hall_of_fame
+            .then(|| (dir.join("hall-of-fame.json"), experiments.clone()));
         let details = Details {
-            authors: experiments.league,
+            authors: experiments.league
+                || experiments.developer_profiles
+                || experiments.district_wars
+                || experiments.hall_of_fame,
             ..details
         };
         std::thread::spawn(move || {
-            let publish = |store: &Store| match serde_json::to_string(store) {
-                Ok(json) => {
-                    let line = window::everyone_line(&json).into();
-                    let _ = proxy.send_event(Msg::Everyone(line));
+            let publish = |store: &Store| {
+                let mut enriched;
+                let data = if let Some((path, settings)) = &archive {
+                    enriched = store.clone();
+                    enriched.honors = crate::honors::archive(path, settings, store, &Zoned::now());
+                    &enriched
+                } else {
+                    store
+                };
+                match serde_json::to_string(data) {
+                    Ok(json) => {
+                        let line = window::everyone_line(&json).into();
+                        let _ = proxy.send_event(Msg::Everyone(line));
+                    }
+                    Err(e) => eprintln!("couldn't encode everyone's history: {e}"),
                 }
-                Err(e) => eprintln!("couldn't encode everyone's history: {e}"),
             };
             match mode {
                 Mode::Mock => publish(&mock::everyone(Timestamp::now())),

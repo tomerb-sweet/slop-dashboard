@@ -192,7 +192,7 @@ pub struct Summary {
 }
 
 impl Summary {
-    fn new(mrs: &[Mr], groups: &Groups) -> Self {
+    pub(crate) fn new(mrs: &[Mr], groups: &Groups) -> Self {
         let mut out = Summary {
             mrs: mrs.len(),
             ..Default::default()
@@ -347,6 +347,7 @@ fn week_start(date: Date) -> Date {
 /// One day and the periods around it, as they stood at the end of that day.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Dashboard {
+    pub dormant: Vec<(String, u64)>,
     pub names: Names,
     pub groups: Groups,
     /// Every merge of the week and the month.
@@ -371,6 +372,34 @@ impl Dashboard {
     /// Like `new`, for merges that may all be inside one group. Its repositories or subgroups get the colors then.
     pub fn of_team(mrs: &[Mr], covered_from: Option<i64>, now: &Zoned, date: Option<Date>) -> Self {
         Self::build(mrs, Groups::inside_shared(mrs), covered_from, now, date)
+    }
+
+    pub fn with_dormant(mut self, history: &[Mr], enabled: bool) -> Self {
+        if enabled {
+            let mut seen = std::collections::HashSet::new();
+            let zone = jiff::tz::TimeZone::system();
+            let as_date = |seconds| {
+                jiff::Timestamp::from_second(seconds)
+                    .ok()
+                    .map(|t| t.to_zoned(zone.clone()).date())
+            };
+            let Some(day) = as_date(self.starts[0]) else {
+                return self;
+            };
+            let end = start_of(day.saturating_add(1.day()), &zone);
+            for m in history.iter().rev().filter(|m| m.merged_at < end) {
+                if seen.insert(&m.repo) {
+                    let Some(last) = as_date(m.merged_at) else {
+                        continue;
+                    };
+                    let days = day.since(last).unwrap_or_default().get_days();
+                    if days >= 7 {
+                        self.dormant.push((m.repo.clone(), days as u64));
+                    }
+                }
+            }
+        }
+        self
     }
 
     /// Whether the groups are parts of one group.
@@ -430,6 +459,7 @@ impl Dashboard {
         };
 
         Dashboard {
+            dormant: Vec::new(),
             mrs: slice(week(0).min(month(0)), day(-1)).into(),
             starts: [day(0), week(0), month(0)].map(start),
             day: sum(day(0), day(-1)),

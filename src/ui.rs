@@ -1,9 +1,14 @@
 //! The dashboard page. It only depends on its props, so it renders the same outside the desktop window.
 
 mod cinema;
+mod demolition;
 mod factories;
+mod ghosts;
+mod hall;
 mod league;
+mod profiles;
 mod sites;
+mod wars;
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -69,6 +74,7 @@ impl Scope {
 /// What the experiments add. The default has none of them.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Extras {
+    pub honors: Vec<crate::honors::Month>,
     pub clickable_periods: bool,
     /// The user's open MRs or PRs. Only their own city shows them.
     pub work: Option<Work>,
@@ -113,6 +119,12 @@ pub fn Page(
     let mut table = use_signal(|| false);
     // With the name of who was clicked, if any.
     let mut standings = use_signal(|| None::<Option<String>>);
+    let mut profile = use_signal(|| None::<String>);
+    let profiles = extras.developer_profiles && extras.scope != Scope::Mine;
+    let mut war_open = use_signal(|| false);
+    let wars = extras.district_wars && extras.scope == Scope::Company;
+    let mut hall_open = use_signal(|| false);
+    let hall = extras.hall_of_fame && extras.scope != Scope::Mine;
     let mut cinema_open = use_signal(|| false);
     let mut goals_open = use_signal(|| false);
     let mut period = use_signal(Period::default);
@@ -138,7 +150,7 @@ pub fn Page(
                     div { key: "{i}", class: "burst", style: "left:{x}%;top:{y}%;color:{color};animation-delay:{delay}s" }
                 }
             }
-            Scene { dashboard, period, factories: extras.factories, league, onperson: move |name| standings.set(Some(Some(name))), sites: work.as_ref().map(|w| w.sites.clone()).unwrap_or_default(), daylight: extras.daytime == Some(Daytime::Day), crowd: extras.scope != Scope::Mine, forge, onopen }
+            Scene { dashboard, period, ghosts: extras.ghost_town, demolition: extras.demolition_crew, factories: extras.factories, league: league || profiles, onperson: move |name| if profiles {profile.set(Some(name))} else {standings.set(Some(Some(name)))}, sites: work.as_ref().map(|w| w.sites.clone()).unwrap_or_default(), daylight: extras.daytime == Some(Daytime::Day), crowd: extras.scope != Scope::Mine, forge, onopen }
             if weather == Weather::Fog {
                 div { class: "mist" }
                 div { class: "mist far" }
@@ -190,6 +202,9 @@ pub fn Page(
             }
         }
         footer {
+            if profiles {button {onclick:move |_|profile.set(Some(String::new())), "Profiles"}}
+            if wars {button {onclick:move |_|war_open.set(true), "District Wars"}}
+            if hall {button {onclick:move |_|hall_open.set(true), "Hall of Fame"}}
             if extras.factories {
                 {factories::shares(d.mrs(period()))}
             }
@@ -234,6 +249,9 @@ pub fn Page(
         if cinema_open() {
             cinema::Cinema { dashboard, initial: period(), onclose: move |_| cinema_open.set(false) }
         }
+        if profiles {if let Some(name)=profile(){profiles::Profiles{dashboard,name,onclose:move |_|profile.set(None)}}}
+        if wars && war_open(){wars::Map{dashboard,onclose:move |_|war_open.set(false)}}
+        if hall && hall_open(){hall::Gallery{dashboard,archive:extras.honors,onclose:move |_|hall_open.set(false)}}
         if table() {
             Numbers { dashboard, forge, onclose: move |_| table.set(false) }
         }
@@ -419,7 +437,9 @@ fn Scene(
     crowd: ReadSignal<bool>,
     sites: Vec<Site>,
     factories: bool,
+    demolition: bool,
     league: bool,
+    ghosts: ReadSignal<bool>,
     onperson: EventHandler<String>,
     forge: Forge,
     onopen: EventHandler<String>,
@@ -433,10 +453,20 @@ fn Scene(
             varied: d.groups.is_colorful(),
             daylight: daylight(),
         };
-        City::new(d.summary(period()), look)
+        if ghosts() {
+            ghosts::city(&d, period(), look)
+        } else {
+            City::new(d.summary(period()), look)
+        }
     });
     let city = city.read();
     let d = dashboard.read();
+    let rigs = demolition.then(|| demolition::sites(d.mrs(period())));
+    let ages: HashMap<_, _> = d
+        .dormant
+        .iter()
+        .map(|(name, age)| (name.as_str(), *age))
+        .collect();
     let lit = lit_windows(d.mrs(period()), &d.groups, forge);
     let tower = Tower::new(lit.len());
     let when = d.names.when(period());
@@ -512,9 +542,15 @@ fn Scene(
                             }
                             path { d: "{b.dark_left.1}", fill: "{b.dark_left.0}" }
                             path { d: "{b.dark_right.1}", fill: "{b.dark_right.0}" }
-                            path { d: "{b.lit}", fill: "#ffd894" }
+                            if let Some(age)=ages.get(b.stat.repo.as_str()){ {ghosts::decay(b,*age)} }else{path { d: "{b.lit}", fill: "#ffd894" }}
                             if let Some(tool) = roofs.get(b.stat.repo.as_str()) {
                                 g { transform: "translate({factory_x(b):.1} {b.roof_y + 12.0:.1})", {factories::icon(*tool)} }
+                            }
+                        }
+                        if let Some(mr) = rigs.as_ref().and_then(|r|r.get(b.stat.repo.as_str())) {
+                            g { transform:"translate({b.x - b.half} {b.roof_y + b.half / 2.0}) scale(-1 1)", class:"rig", onclick:{let path=forge.mr_path(&mr.repo,mr.iid);move |_|onopen.call(path.clone())},
+                                title {"{mr.name()} · {mr.deleted - mr.added} net deletions"}
+                                {demolition::rig()}
                             }
                         }
                         if let Some(site) = site_of(&b.stat.repo).filter(|s| s.state.has_crane()) {
@@ -832,6 +868,68 @@ mod tests {
     }
 
     #[test]
+    fn preview_controls_are_opt_in() {
+        let now: Zoned = "2026-12-22T20:00[UTC]".parse().unwrap();
+        let history = [
+            Mr {
+                repo: "old/library".into(),
+                merged_at: now.timestamp().as_second() - 864000,
+                ..Default::default()
+            },
+            Mr {
+                repo: "town/bridge".into(),
+                deleted: 300,
+                merged_at: now.timestamp().as_second(),
+                author: Some("tester".into()),
+                ..Default::default()
+            },
+        ];
+        for enabled in [false, true] {
+            let d = Dashboard::of_team(&history, None, &now, None).with_dormant(&history, enabled);
+            let extras = Extras {
+                scope: Scope::Company,
+                developer_profiles: enabled,
+                district_wars: enabled,
+                hall_of_fame: enabled,
+                ghost_town: enabled,
+                demolition_crew: enabled,
+                ..Default::default()
+            };
+            let html = render_with(Forge::GitLab, d, None, extras);
+            for marker in [
+                "Profiles",
+                "District Wars",
+                "Hall of Fame",
+                "net deletions",
+                "days since last visible merge",
+            ] {
+                assert_eq!(html.contains(marker), enabled, "{marker}");
+            }
+        }
+    }
+
+    #[test]
+    fn group_screens_render_with_mock_history() {
+        #[component]
+        fn Screens() -> Element {
+            let now: Zoned = "2026-12-22T20:00[UTC]".parse().unwrap();
+            let history = mock::everyone(now.timestamp());
+            let d = Dashboard::of_team(&history.mrs, history.covered_from, &now, None);
+            rsx! {
+                profiles::Profiles{dashboard:d.clone(),name:String::new(),onclose:|_|{}}
+                wars::Map{dashboard:d.clone(),onclose:|_|{}}
+                hall::Gallery{dashboard:d,archive:Vec::new(),onclose:|_|{}}
+            }
+        }
+        let mut dom = VirtualDom::new(Screens);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        for marker in ["builder-card", "war-legend", "Architect"] {
+            assert!(html.contains(marker), "{marker}");
+        }
+    }
+
+    #[test]
     fn page_shows_todays_numbers_and_one_window_per_mr() {
         let now: Zoned = "2026-12-22T20:00[UTC]".parse().unwrap();
         let store = mock::store(now.timestamp());
@@ -884,6 +982,7 @@ mod tests {
             developer_profiles: false,
             district_wars: false,
             hall_of_fame: false,
+            honors: Vec::new(),
             factories: true,
             cinema: true,
             daytime: Some(Daytime::Day),

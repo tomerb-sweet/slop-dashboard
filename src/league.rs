@@ -57,7 +57,7 @@ impl<'a> League<'a> {
         Self::of(d.mrs(Period::Week), |repo| d.groups.part_of(repo))
     }
 
-    fn of(mrs: &'a [Mr], district: impl Fn(&'a str) -> &'a str) -> Self {
+    pub(crate) fn of(mrs: &'a [Mr], district: impl Fn(&'a str) -> &'a str) -> Self {
         let mut tallies: BTreeMap<&str, Tally> = BTreeMap::new();
         let mut districts: BTreeMap<&str, (usize, BTreeSet<&str>)> = BTreeMap::new();
         for mr in mrs {

@@ -134,8 +134,32 @@ pub fn weather(places: Receiver<Option<Place>>, report: impl Fn(Report)) {
 }
 
 /// Stands in for `sync::run`: something merges every 10 seconds, or when `refresh` asks.
-pub fn run(refresh: Receiver<()>, publish: impl Fn(&Store)) {
-    let mut store = store(Timestamp::now());
+pub fn run(refresh: Receiver<()>, publish: impl Fn(&Store), settings: &Experiments) {
+    let now = Timestamp::now();
+    let mut store = store(now);
+    let mut samples = Vec::new();
+    let sample = |name: &str, days: i64| Mr {
+        repo: name.into(),
+        repo_id: name.into(),
+        iid: 1,
+        merged_at: now.as_second() - days * 86400,
+        deleted: 420,
+        added: 20,
+        ..Default::default()
+    };
+    if settings.demolition_crew {
+        samples.push(sample("harbor/dry-dock", 0));
+    }
+    if settings.ghost_town {
+        for (name, days) in [
+            ("harbor/wharf", 16),
+            ("downtown/cinema", 33),
+            ("uptown/mill", 70),
+        ] {
+            samples.push(sample(name, days));
+        }
+    }
+    store.merge(samples);
     let mut dice = Dice(7);
     loop {
         publish(&store);

@@ -147,7 +147,11 @@ impl City {
                 let (x, y) = at(a, b);
                 match repos.get(i) {
                     Some(repo) => {
-                        let height = 7.0 + (repo.lines as f64).ln_1p() / most.ln_1p() * max_height;
+                        let height = if repo.mrs == 0 {
+                            42.0
+                        } else {
+                            7.0 + (repo.lines as f64).ln_1p() / most.ln_1p() * max_height
+                        };
                         placed.push((a + b, building(repo, look.daylight, x, y, half, height)));
                     }
                     None => lots.push(polygon(&[

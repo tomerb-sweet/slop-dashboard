@@ -261,7 +261,8 @@ fn App() -> Element {
         let groups = match scope() {
             Scope::Mine => {
                 let store = store.read();
-                return Dashboard::new(&store.mrs, store.covered_from, &now.read(), date());
+                return Dashboard::new(&store.mrs, store.covered_from, &now.read(), date())
+                    .with_dormant(&store.mrs, experiments.ghost_town);
             }
             Scope::Team => &experiments.team,
             Scope::Company => &experiments.company,
@@ -270,6 +271,7 @@ fn App() -> Element {
         let mrs = store.mrs.iter().filter(|m| within(&m.repo, groups));
         let mrs: Vec<_> = mrs.cloned().collect();
         Dashboard::of_team(&mrs, store.covered_from, &now.read(), date())
+            .with_dormant(&mrs, experiments.ghost_town)
     });
     let goals = use_memo(move || {
         experiments.read().achievements.then(|| {
@@ -327,6 +329,13 @@ fn App() -> Element {
             developer_profiles: experiments.developer_profiles,
             district_wars: experiments.district_wars,
             hall_of_fame: experiments.hall_of_fame,
+            honors: everyone
+                .read()
+                .honors
+                .iter()
+                .filter(|m| m.company == (scope() == Scope::Company))
+                .cloned()
+                .collect(),
             factories: experiments.ai_factories,
             cinema: experiments.cinema,
             daytime: experiments

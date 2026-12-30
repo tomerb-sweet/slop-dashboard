@@ -13,6 +13,8 @@ const RULES: u32 = 3;
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Store {
     rules: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub honors: Vec<crate::honors::Month>,
     /// Sorted by merge time.
     pub mrs: Vec<Mr>,
     /// Every merge from `covered_from` up to `synced_to` is in `mrs` (Unix seconds).
