@@ -32,6 +32,11 @@ pub struct Experiments {
     pub day_and_night: bool,
     /// Shows who merged what in the team and the company.
     pub league: bool,
+    pub demolition_crew: bool,
+    pub ghost_town: bool,
+    pub developer_profiles: bool,
+    pub district_wars: bool,
+    pub hall_of_fame: bool,
     /// Goals, fireworks and building skins.
     pub achievements: bool,
     /// Groups or owners whose merges, by anyone, make up the team's city.
@@ -49,6 +54,11 @@ impl Default for Experiments {
             cinema: true,
             day_and_night: true,
             league: false,
+            demolition_crew: false,
+            ghost_town: false,
+            developer_profiles: false,
+            district_wars: false,
+            hall_of_fame: false,
             achievements: true,
             team: Vec::new(),
             company: Vec::new(),
@@ -114,7 +124,7 @@ mod tests {
 
     #[test]
     fn the_file_turns_experiments_on_and_off() {
-        let parse = |text| toml::from_str::<Config>(text).map(|c| c.experiments);
+        let parse = |text: &str| toml::from_str::<Config>(text).map(|c| c.experiments);
         assert_eq!(parse(""), Ok(Experiments::default()));
         assert_eq!(parse("[experiments]"), Ok(Experiments::default()));
         let on = |e: &Experiments| {
@@ -126,6 +136,11 @@ mod tests {
                 (e.day_and_night, "day_and_night"),
                 (e.ai_factories, "ai_factories"),
                 (e.league, "league"),
+                (e.demolition_crew, "demolition_crew"),
+                (e.ghost_town, "ghost_town"),
+                (e.developer_profiles, "developer_profiles"),
+                (e.district_wars, "district_wars"),
+                (e.hall_of_fame, "hall_of_fame"),
             ]
             .into_iter()
             .filter_map(|(on, name)| on.then_some(name))
@@ -139,6 +154,22 @@ mod tests {
         assert!(default.groups().is_empty());
         let off = "[experiments]\nachievements = false\nliving_city = false\ncinema = false\nday_and_night = false";
         assert!(on(&parse(off).unwrap()).is_empty());
+        for key in [
+            "demolition_crew",
+            "ghost_town",
+            "developer_profiles",
+            "district_wars",
+            "hall_of_fame",
+        ] {
+            let enabled = parse(&format!("{off}\n{key} = true")).unwrap();
+            assert_eq!(on(&enabled), [key]);
+            let wire = serde_json::to_string(&enabled).unwrap();
+            assert_eq!(serde_json::from_str::<Experiments>(&wire).unwrap(), enabled);
+            assert_eq!(
+                parse(&format!("[experiments]\n{key} = false")).unwrap(),
+                default
+            );
+        }
         let mixed =
             parse("[experiments]\ncinema = false\nleague = true\nteam = [\"mill\"]").unwrap();
         assert_eq!(

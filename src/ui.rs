@@ -74,6 +74,11 @@ pub struct Extras {
     pub work: Option<Work>,
     /// Shows who merged what. The user's own city never does.
     pub league: bool,
+    pub demolition_crew: bool,
+    pub ghost_town: bool,
+    pub developer_profiles: bool,
+    pub district_wars: bool,
+    pub hall_of_fame: bool,
     /// Shows the AI tools that the merges credit.
     pub factories: bool,
     /// Offers the replay.
@@ -874,6 +879,11 @@ mod tests {
                 note: None,
             }),
             league: true,
+            demolition_crew: false,
+            ghost_town: false,
+            developer_profiles: false,
+            district_wars: false,
+            hall_of_fame: false,
             factories: true,
             cinema: true,
             daytime: Some(Daytime::Day),
