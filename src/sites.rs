@@ -2,12 +2,14 @@
 
 use serde_json::Value;
 
-use crate::forge::{Forge, Problem, parse, run};
+use crate::forge::{Forge, Problem, count, parse, run};
+use crate::github::with_unlisted;
 
 const GITLAB: &str = "query { currentUser { authoredMergeRequests(state: opened, first: 30, sort: UPDATED_DESC) { \
-    nodes { iid draft project { fullPath } headPipeline { status } } } } }";
+    nodes { iid draft sourceBranch targetBranch project { fullPath } diffStats { path additions deletions } headPipeline { status } } } } }";
 const GITHUB: &str = "query { viewer { pullRequests(states: OPEN, first: 30, orderBy: { field: UPDATED_AT, direction: DESC }) { \
-    nodes { number isDraft repository { nameWithOwner } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } } } } }";
+    nodes { number isDraft headRefName baseRefName additions deletions repository { nameWithOwner } \
+    files(first: 100) { nodes { path additions deletions } } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } } } } }";
 
 /// One open MR or PR.
 #[derive(Clone, Debug, PartialEq)]
@@ -15,6 +17,8 @@ pub struct Site {
     pub repo: String,
     pub id: u64,
     pub state: State,
+    /// Deleted minus added lines, of those that count as slop.
+    pub net_deleted: u64,
 }
 
 /// The most urgent first.
@@ -123,7 +127,31 @@ fn site(node: &Value, forge: Forge, previous: &[Site]) -> Option<Site> {
         repo: repo.into(),
         id,
         state,
+        net_deleted: net_deleted(node, forge),
     })
+}
+
+fn net_deleted(node: &Value, forge: Forge) -> u64 {
+    let files = |list: &Value| serde_json::from_value(list.clone()).unwrap_or_default();
+    let (source, target, files) = match forge {
+        Forge::GitLab => (
+            &node["sourceBranch"],
+            &node["targetBranch"],
+            files(&node["diffStats"]),
+        ),
+        Forge::GitHub => {
+            let total = |key: &str| node[key].as_u64().unwrap_or_default();
+            let listed = files(&node["files"]["nodes"]);
+            (
+                &node["headRefName"],
+                &node["baseRefName"],
+                with_unlisted(listed, total("additions"), total("deletions")),
+            )
+        }
+    };
+    let name = |branch: &Value| branch.as_str().unwrap_or_default().to_string();
+    let (added, deleted) = count(&name(source), &name(target), false, &files);
+    deleted.saturating_sub(added)
 }
 
 #[cfg(test)]
@@ -154,6 +182,20 @@ mod tests {
         assert_eq!(sites[0].state, State::Running);
         assert_eq!(sites[0].name(), "repo#3");
         assert_eq!(sites[0].path(Forge::GitHub), "org/repo/pull/3");
+    }
+
+    #[test]
+    fn net_deletions_leave_out_lockfiles() {
+        let body = br#"{"data":{"currentUser":{"authoredMergeRequests":{"nodes":[{"iid":"1","draft":false,"project":{"fullPath":"a/b"},"diffStats":[{"path":"a.rs","additions":10,"deletions":300},{"path":"Cargo.lock","additions":0,"deletions":900}]}]}}}}"#;
+        assert_eq!(
+            decode(body, Forge::GitLab, &[]).unwrap()[0].net_deleted,
+            290
+        );
+        let body = br#"{"data":{"viewer":{"pullRequests":{"nodes":[{"number":3,"isDraft":false,"additions":15,"deletions":1200,"repository":{"nameWithOwner":"org/repo"},"files":{"nodes":[{"path":"a.rs","additions":10,"deletions":290},{"path":"Cargo.lock","additions":0,"deletions":900}]}}]}}}}"#;
+        assert_eq!(
+            decode(body, Forge::GitHub, &[]).unwrap()[0].net_deleted,
+            285
+        );
     }
 
     #[test]

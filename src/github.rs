@@ -119,17 +119,22 @@ fn parse_page(body: &[u8]) -> Result<Page, String> {
     })
 }
 
-fn to_mr(node: Node) -> Mr {
-    let mut files = node.files.map(|f| f.nodes).unwrap_or_default();
-    // Only the first 100 files are listed. The rest count in full.
+/// Only the first 100 files are listed. The rest count in full.
+pub fn with_unlisted(mut files: Vec<FileStat>, additions: u64, deletions: u64) -> Vec<FileStat> {
     let listed = files
         .iter()
         .fold((0, 0), |(a, d), f| (a + f.additions, d + f.deletions));
     files.push(FileStat {
         path: String::new(),
-        additions: node.additions.saturating_sub(listed.0),
-        deletions: node.deletions.saturating_sub(listed.1),
+        additions: additions.saturating_sub(listed.0),
+        deletions: deletions.saturating_sub(listed.1),
     });
+    files
+}
+
+fn to_mr(node: Node) -> Mr {
+    let files = node.files.map(|f| f.nodes).unwrap_or_default();
+    let files = with_unlisted(files, node.additions, node.deletions);
     let commits = node.commits.map(|c| c.nodes).unwrap_or_default();
     let has_merge = commits.iter().any(|c| c.commit.parents.total_count > 1);
     let (added, deleted) = count(&node.head_ref_name, &node.base_ref_name, has_merge, &files);

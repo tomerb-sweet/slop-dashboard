@@ -1,12 +1,10 @@
 use super::*;
 
-pub(super) fn sites(mrs: &[Mr]) -> HashMap<&str, &Mr> {
+/// The most urgent open MR or PR with a large net deletion, per repository.
+pub(super) fn sites(open: &[Site]) -> HashMap<&str, &Site> {
     let mut sites = HashMap::new();
-    for mr in mrs
-        .iter()
-        .filter(|m| m.deleted.saturating_sub(m.added) >= 250)
-    {
-        sites.insert(mr.repo.as_str(), mr);
+    for site in open.iter().filter(|s| s.net_deleted >= 250) {
+        sites.entry(site.repo.as_str()).or_insert(site);
     }
     sites
 }
@@ -40,12 +38,13 @@ pub(super) fn rig() -> Element {
 }
 
 #[test]
-fn latest_large_net_deletion() {
-    let mrs = [250, 300, 249].map(|n| Mr {
-        added: 20,
-        deleted: n + 20,
-        ..Default::default()
+fn only_large_net_deletions() {
+    let open = [249, 250, 300].map(|net_deleted| Site {
+        repo: "a/b".into(),
+        id: net_deleted,
+        state: crate::sites::State::Open,
+        net_deleted,
     });
-    assert_eq!(sites(&mrs)[""].deleted, 320);
-    assert!(sites(&mrs[2..]).is_empty());
+    assert_eq!(sites(&open)["a/b"].id, 250);
+    assert!(sites(&open[..1]).is_empty());
 }

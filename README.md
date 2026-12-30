@@ -121,8 +121,8 @@ developer_profiles = true
 | | On by default | |
 |---|---|---|
 | `achievements` | yes | Daily and monthly goals, behind the trophy button. Reaching one sets off fireworks, and monthly goals unlock building skins for good. |
-| `living_city` | yes | Your open MRs or PRs stand on the roofs, and in a list below the city: scaffolds are drafts, cranes are open, a light means that checks are running, and flames that they failed. A fire truck comes when they pass again. |
-| `demolition_crew` | no | Shows wrecking balls for merges with at least 250 net deletions. Click the rig to open the latest qualifying merge in the selected period. |
+| `living_city` | yes | Your open MRs or PRs stand on the roofs, and in a list below the city: scaffolds are drafts, cranes are open, a light means that checks are running, and flames that they failed. A fire truck comes when they pass again. A repository with open work has a building even without a merge. |
+| `demolition_crew` | no | Shows wrecking balls for your open MRs or PRs with at least 250 net deletions, until they are merged or closed. Click the rig to open the MR or PR. Needs `living_city`. |
 | `cinema` | yes | Replay the day, week or month merge by merge, behind the play button, and save it as a GIF in your home folder. The GIF has dates and totals, but no names of repositories or people. |
 | `day_and_night` | yes | The sky follows your clock: dawn from 5:00, day from 7:00, dusk from 17:00, night from 19:00. |
 | `ghost_town` | no | Retains idle lots in spare city space. Dark windows, cracks, vines, boards and damaged roofs reflect 7, 14, 30 and 60 days since a visible merge in the selected scope. Only cached history counts. Group history covers 40 days. |

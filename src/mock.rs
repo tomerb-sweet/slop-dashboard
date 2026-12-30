@@ -92,18 +92,19 @@ pub fn rename_groups(experiments: &mut Experiments) {
 /// Open work in every state.
 pub fn sites() -> Vec<Site> {
     [
-        ("downtown/neon", State::Failed),
-        ("harbor/reactor", State::Running),
-        ("downtown/sprawl", State::Fixed),
-        ("downtown/ramen", State::Draft),
-        ("uptown/crane", State::Open),
+        ("downtown/neon", State::Failed, 0),
+        ("harbor/reactor", State::Running, 640),
+        ("downtown/sprawl", State::Fixed, 0),
+        ("downtown/ramen", State::Draft, 0),
+        ("uptown/crane", State::Open, 0),
     ]
     .into_iter()
     .zip(9_001..)
-    .map(|((repo, state), id)| Site {
+    .map(|((repo, state, net_deleted), id)| Site {
         repo: repo.into(),
         id,
         state,
+        net_deleted,
     })
     .collect()
 }

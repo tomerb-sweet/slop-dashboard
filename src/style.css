@@ -99,6 +99,7 @@ h1{font:500 clamp(17px,1.5cqw,26px)/1.3 var(--num)}
 [data-skin=Neon] .wall{fill:#0b0e1f}
 [data-skin=Neon] .roof{fill:#171b36}
 [data-skin=Neon] .building polygon{stroke:var(--color);stroke-width:2}
+[data-skin=Neon] .crack{stroke:color-mix(in srgb,var(--color),#fff 60%)}
 [data-skin=Glass] .wall{fill:var(--color);fill-opacity:.42}
 [data-skin=Glass] .roof{fill-opacity:.7}
 [data-skin=Glass] .building polygon{stroke:#e8f1ff;stroke-opacity:.6;stroke-width:1}

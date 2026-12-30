@@ -434,7 +434,7 @@ fn Scene(
     period: ReadSignal<Period>,
     daylight: ReadSignal<bool>,
     crowd: ReadSignal<bool>,
-    sites: Vec<Site>,
+    sites: ReadSignal<Vec<Site>>,
     factories: bool,
     demolition: bool,
     league: bool,
@@ -451,14 +451,11 @@ fn Scene(
             varied: d.groups.is_colorful(),
             daylight: daylight(),
         };
-        if !d.dormant.is_empty() {
-            ghosts::city(&d, period(), look)
-        } else {
-            City::new(d.summary(period()), look)
-        }
+        ghosts::city(&d, period(), &sites.read(), look)
     });
     let city = city.read();
     let d = dashboard.read();
+    let sites = sites.read();
     let ages: HashMap<_, _> = d
         .dormant
         .iter()
@@ -466,7 +463,7 @@ fn Scene(
         .collect();
     let lit = lit_windows(d.mrs(period()), &d.groups, forge);
     let tower = Tower::new(lit.len());
-    let rigs = demolition.then(|| demolition::sites(d.mrs(period())));
+    let rigs = demolition.then(|| demolition::sites(&sites));
     let when = d.names.when(period());
     // The first one is the most urgent.
     let site_of = |repo: &str| sites.iter().find(|s| s.repo == repo);
@@ -545,9 +542,9 @@ fn Scene(
                                 g { transform: "translate({factory_x(b):.1} {b.roof_y + 12.0:.1})", {factories::icon(*tool)} }
                             }
                         }
-                        if let Some(mr) = rigs.as_ref().and_then(|r|r.get(b.stat.repo.as_str())) {
-                            g { transform:"translate({b.x - b.half} {b.roof_y + b.half / 2.0}) scale(-1 1)", class:"rig", onclick:{let path=forge.mr_path(&mr.repo,mr.iid);move |_|onopen.call(path.clone())},
-                                title {"{mr.name()} · {mr.deleted - mr.added} net deletions"}
+                        if let Some(site) = rigs.as_ref().and_then(|r|r.get(b.stat.repo.as_str())) {
+                            g { transform:"translate({b.x - b.half} {b.roof_y + b.half / 2.0}) scale(-1 1)", class:"rig", onclick:{let path=site.path(forge);move |_|onopen.call(path.clone())},
+                                title {"{site.name()} · {site.net_deleted} net deletions"}
                                 {demolition::rig()}
                             }
                         }
@@ -932,6 +929,25 @@ mod tests {
         for sign in signs {
             assert!(on.contains(sign), "{sign}");
         }
+    }
+
+    #[test]
+    fn wrecking_balls_need_an_open_mr() {
+        let now: Zoned = "2026-12-22T12:00[UTC]".parse().unwrap();
+        let mut store = mock::store(now.timestamp());
+        // A large net deletion that is merged isn't enough.
+        store.mrs.iter_mut().for_each(|m| m.deleted = m.added + 500);
+        let d = Dashboard::new(&store.mrs, store.covered_from, &now, None);
+        let shows = |sites| {
+            let extras = Extras {
+                demolition_crew: true,
+                work: Some(Work { sites, note: None }),
+                ..Default::default()
+            };
+            render_with(Forge::GitLab, d.clone(), None, extras).contains("class=\"rig\"")
+        };
+        assert!(!shows(Vec::new()));
+        assert!(shows(mock::sites()));
     }
 
     #[test]
