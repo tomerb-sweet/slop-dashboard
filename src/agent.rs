@@ -415,10 +415,8 @@ pub fn run(forge: Forge, mode: Mode, date: Option<Date>, config: Config) -> Exit
                     Ok(tx) => {
                         let _ = tx.send(window::show_line(date).into());
                         let _ = tx.send(window::experiments_line(&experiments).into());
-                        if experiments.achievements {
-                            let saved = std::fs::read_to_string(&progress_file);
-                            let _ = tx.send(window::progress_line(saved.unwrap_or_default().trim()).into());
-                        }
+                        let saved = std::fs::read_to_string(&progress_file);
+                        let _ = tx.send(window::progress_line(saved.unwrap_or_default().trim()).into());
                         let _ = tx.send(json.clone());
                         if let Some(everyone) = &everyone {
                             let _ = tx.send(everyone.clone());

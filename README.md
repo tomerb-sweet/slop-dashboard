@@ -97,47 +97,45 @@ To look at another day, pass its date. This also works while the app is running,
 slop-meter --date 2026-12-21
 ```
 
+## The city
+
+- **Weeks and months:** click one to see its whole city, and again to go back.
+- **Open work:** your open MRs or PRs stand on the roofs, and in a list below the city: scaffolds are drafts, cranes are open, a light means that checks are running, and flames that they failed. A fire truck comes when they pass again. A repository with open work has a building even without a merge. It only appears in your own city, not on past dates. The app asks for your 30 most recently updated open MRs or PRs every two minutes while the window is open, and saves nothing.
+- **Goals:** daily and monthly ones, behind the trophy button. Reaching one sets off fireworks, and monthly goals unlock building skins for good.
+- **Cinema:** replay the day, week or month merge by merge, behind the play button, and save it as a GIF in your home folder. The GIF has dates and totals, but no names of repositories or people.
+- **Day and night:** the sky follows your clock: dawn from 5:00, day from 7:00, dusk from 17:00, night from 19:00.
+
 ## Experiments
 
-These features can be turned on and off at the end of `config.toml`. Quit the app and start it again after a change. This turns off the ones that are on by default, and turns on all the others:
+These features are off unless you turn them on at the end of `config.toml`. Quit the app and start it again after a change. This turns on all of them:
 
 ```toml
 [experiments]
-achievements = false
-living_city = false
 demolition_crew = true
-cinema = false
-day_and_night = false
 ghost_town = true
-clickable_periods = true
 team = ["my-group"]
 company = ["my-group", "another-group"]
 district_wars = true
 league = true
 developer_profiles = true
+hall_of_fame = true
 ```
 
-| | On by default | |
-|---|---|---|
-| `achievements` | yes | Daily and monthly goals, behind the trophy button. Reaching one sets off fireworks, and monthly goals unlock building skins for good. |
-| `living_city` | yes | Your open MRs or PRs stand on the roofs, and in a list below the city: scaffolds are drafts, cranes are open, a light means that checks are running, and flames that they failed. A fire truck comes when they pass again. A repository with open work has a building even without a merge. |
-| `demolition_crew` | no | Shows wrecking balls for your open MRs or PRs with at least 250 net deletions, until they are merged or closed. Click the rig to open the MR or PR. Needs `living_city`. |
-| `cinema` | yes | Replay the day, week or month merge by merge, behind the play button, and save it as a GIF in your home folder. The GIF has dates and totals, but no names of repositories or people. |
-| `day_and_night` | yes | The sky follows your clock: dawn from 5:00, day from 7:00, dusk from 17:00, night from 19:00. |
-| `ghost_town` | no | Retains idle lots in spare city space. Dark windows, cracks, vines, boards and damaged roofs reflect 7, 14, 30 and 60 days since a visible merge in the selected scope. Only cached history counts. Group history covers 40 days. |
-| `clickable_periods` | no | Click the week or month to see its whole city, and again to go back. |
-| `team`, `company` | no | Switch the city to everyone's merges in these GitLab groups or GitHub owners. Subgroups like `group/subgroup` work too, and so do single repositories on GitHub. |
-| `district_wars` | no | Open Company → District Wars. This requests and caches group author logins. Each weekly district starts with one tile while space remains. Remaining tiles go to the highest merges per active author divided by one plus tiles held. Click a territory or district to inspect its score. |
-| `league` | no | Shows who is behind the merges of the team and company cities: whoever merged the most in a repository, in the period that the city shows, stands on its roof, and the podium button opens this week's standings. |
-| `developer_profiles` | no | Use Profiles or click a rooftop resident in Team or Company to compare monthly cities and weekly totals. This requests and caches group author logins even without the league. |
+| | |
+|---|---|
+| `demolition_crew` | Shows wrecking balls for your open MRs or PRs with at least 250 net deletions, until they are merged or closed. Click the rig to open the MR or PR. |
+| `ghost_town` | Retains idle lots in spare city space. Dark windows, cracks, vines, boards and damaged roofs reflect 7, 14, 30 and 60 days since a visible merge in the selected scope. Only cached history counts. Group history covers 40 days. |
+| `team`, `company` | Switch the city to everyone's merges in these GitLab groups or GitHub owners. Subgroups like `group/subgroup` work too, and so do single repositories on GitHub. |
+| `district_wars` | Open Company → District Wars. This requests and caches group author logins. Each weekly district starts with one tile while space remains. Remaining tiles go to the highest merges per active author divided by one plus tiles held. Click a territory or district to inspect its score. |
+| `league` | Shows who is behind the merges of the team and company cities: whoever merged the most in a repository, in the period that the city shows, stands on its roof, and the podium button opens this week's standings. |
+| `developer_profiles` | Use Profiles or click a rooftop resident in Team or Company to compare monthly cities and weekly totals. This requests and caches group author logins even without the league. |
+| `hall_of_fame` | Monthly statues in Team and Company. Architect rewards the most credited merges. Tourist, Diplomat, Janitor and Anti Slopper follow the league rules. Ties share awards. The selected month is provisional. The app caches author logins and records winners in hall-of-fame.json only when sync covers the entire previous month. Months missed outside the 40-day cache cannot be reconstructed. To remove past awards, quit and delete the archive. |
 
 When everything is inside one group, every repository gets a color. With more than ten, colors repeat, but never next to each other.
 
 The team and company cities count merges per repository. Features that use author logins request them when enabled. Their data covers the last 40 days and is updated every half hour. The first time, it can take several minutes to arrive.
 
 In the league, a district's score is its merges per person. Tourist is for the most repositories, Diplomat for the most districts and Janitor for the most lines deleted on balance. Anti Slopper goes to the author with the fewest total added and deleted lines across their merges for the period. At least one credited merge is required, even if it counts for zero lines. Ties share the award. Bots take part too. The logins stay in `everyone.json` on your computer, and turning off all features that use logins removes them the next time the app syncs. Turning it on fetches the 40 days again.
-
-The living city asks for your 30 most recently updated open MRs or PRs every two minutes while the window is open, and saves nothing. It only appears in your own city, not on past dates.
 
 To compare with and without, `slop-meter --mock` uses the same settings on made-up data and runs next to the real app.
 
@@ -184,5 +182,3 @@ To compare with and without, `slop-meter --mock` uses the same settings on made-
 ## License
 
 [MIT](LICENSE)
-
-Set `hall_of_fame = true` under `[experiments]` for monthly statues in Team and Company. Architect rewards the most credited merges. Tourist, Diplomat, Janitor and Anti Slopper follow the league rules. Ties share awards. The selected month is provisional. The app caches author logins and records winners in hall-of-fame.json only when sync covers the entire previous month. Months missed outside the 40-day cache cannot be reconstructed. To remove past awards, quit and delete the archive.

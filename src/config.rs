@@ -3,6 +3,7 @@
 use std::io::ErrorKind;
 use std::path::Path;
 
+use serde::de::IgnoredAny;
 use serde::{Deserialize, Serialize};
 
 use crate::forge::Forge;
@@ -16,62 +17,34 @@ pub struct Config {
     pub experiments: Experiments,
 }
 
-/// Features to turn on or off. `default` says which ones are on without a setting.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+/// Features to turn on. All of them are off without a setting.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Experiments {
-    /// Clicking a week or month shows its city.
-    pub clickable_periods: bool,
-    /// The user's open MRs or PRs stand on the roofs.
-    pub living_city: bool,
     pub demolition_crew: bool,
-    #[serde(
-        rename = "ai_factories",
-        skip_serializing,
-        deserialize_with = "ignore_legacy_flag"
-    )]
-    pub legacy_flag: (),
-    /// Replays a period, and saves it as a GIF.
-    pub cinema: bool,
-    /// The sky follows the clock.
-    pub day_and_night: bool,
     pub ghost_town: bool,
     /// Shows who merged what in the team and the company.
     pub league: bool,
     pub developer_profiles: bool,
     pub hall_of_fame: bool,
     pub district_wars: bool,
-    /// Goals, fireworks and building skins.
-    pub achievements: bool,
     /// Groups or owners whose merges, by anyone, make up the team's city.
     pub team: Vec<String>,
     /// The same for the company.
     pub company: Vec<String>,
-}
-
-fn ignore_legacy_flag<'de, D: serde::Deserializer<'de>>(input: D) -> Result<(), D::Error> {
-    bool::deserialize(input).map(drop)
-}
-
-impl Default for Experiments {
-    fn default() -> Self {
-        Experiments {
-            clickable_periods: false,
-            living_city: true,
-            demolition_crew: false,
-            legacy_flag: (),
-            cinema: true,
-            day_and_night: true,
-            ghost_town: false,
-            league: false,
-            developer_profiles: false,
-            hall_of_fame: false,
-            district_wars: false,
-            achievements: true,
-            team: Vec::new(),
-            company: Vec::new(),
-        }
-    }
+    // Older files may still have these. They do nothing.
+    #[serde(skip_serializing)]
+    pub achievements: IgnoredAny,
+    #[serde(skip_serializing)]
+    pub ai_factories: IgnoredAny,
+    #[serde(skip_serializing)]
+    pub cinema: IgnoredAny,
+    #[serde(skip_serializing)]
+    pub clickable_periods: IgnoredAny,
+    #[serde(skip_serializing)]
+    pub day_and_night: IgnoredAny,
+    #[serde(skip_serializing)]
+    pub living_city: IgnoredAny,
 }
 
 impl Experiments {
@@ -126,17 +99,18 @@ mod tests {
     }
 
     #[test]
-    fn legacy_factory_settings_are_ignored() {
+    fn settings_from_older_versions_do_nothing() {
         for flag in [true, false] {
-            let cfg: Config = toml::from_str(&format!(
-                "[experiments]\nai_factories = {flag}\nleague = true"
-            ))
-            .unwrap();
-            assert!(cfg.experiments.league);
-            assert!(
-                !serde_json::to_string(&cfg.experiments)
-                    .unwrap()
-                    .contains("ai_factories")
+            let text = format!(
+                "[experiments]\nachievements = {flag}\nai_factories = {flag}\ncinema = {flag}\nclickable_periods = {flag}\nday_and_night = {flag}\nliving_city = {flag}"
+            );
+            let config: Config = toml::from_str(&text).unwrap();
+            assert_eq!(config, Config::default());
+            let wire = serde_json::to_string(&config.experiments).unwrap();
+            assert!(!wire.contains("living_city"));
+            assert_eq!(
+                serde_json::from_str::<Experiments>(&wire).unwrap(),
+                config.experiments
             );
         }
     }
@@ -171,18 +145,13 @@ mod tests {
     }
 
     #[test]
-    fn the_file_turns_experiments_on_and_off() {
+    fn the_file_turns_experiments_on() {
         let parse = |text: &str| toml::from_str::<Config>(text).map(|c| c.experiments);
         assert_eq!(parse(""), Ok(Experiments::default()));
         assert_eq!(parse("[experiments]"), Ok(Experiments::default()));
         let on = |e: &Experiments| {
             [
-                (e.achievements, "achievements"),
-                (e.living_city, "living_city"),
                 (e.demolition_crew, "demolition_crew"),
-                (e.cinema, "cinema"),
-                (e.clickable_periods, "clickable_periods"),
-                (e.day_and_night, "day_and_night"),
                 (e.ghost_town, "ghost_town"),
                 (e.league, "league"),
                 (e.developer_profiles, "developer_profiles"),
@@ -194,30 +163,15 @@ mod tests {
             .collect::<Vec<_>>()
         };
         let default = Experiments::default();
-        assert_eq!(
-            on(&default),
-            ["achievements", "living_city", "cinema", "day_and_night"]
-        );
+        assert!(on(&default).is_empty());
         assert!(default.groups().is_empty());
-        let off = "[experiments]\nachievements = false\nliving_city = false\ncinema = false\nday_and_night = false";
-        assert!(on(&parse(off).unwrap()).is_empty());
-        {
-            let key = "hall_of_fame";
-            let enabled = parse(&format!("{off}\n{key} = true")).unwrap();
-            assert_eq!(on(&enabled), [key]);
-            let wire = serde_json::to_string(&enabled).unwrap();
-            assert_eq!(serde_json::from_str::<Experiments>(&wire).unwrap(), enabled);
-            assert_eq!(
-                parse(&format!("[experiments]\n{key} = false")).unwrap(),
-                default
-            );
-        }
+        let enabled = parse("[experiments]\nhall_of_fame = true").unwrap();
+        assert_eq!(on(&enabled), ["hall_of_fame"]);
+        let wire = serde_json::to_string(&enabled).unwrap();
+        assert_eq!(serde_json::from_str::<Experiments>(&wire).unwrap(), enabled);
         let mixed =
-            parse("[experiments]\ncinema = false\nleague = true\nteam = [\"mill\"]").unwrap();
-        assert_eq!(
-            on(&mixed),
-            ["achievements", "living_city", "day_and_night", "league"]
-        );
+            parse("[experiments]\nghost_town = false\nleague = true\nteam = [\"mill\"]").unwrap();
+        assert_eq!(on(&mixed), ["league"]);
         assert_eq!(mixed.groups(), ["mill"]);
         assert!(parse("[experiments]\nfireworks = true").is_err());
     }

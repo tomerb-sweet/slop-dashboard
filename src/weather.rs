@@ -224,11 +224,12 @@ fn read<'a, T: Deserialize<'a>>(body: &'a [u8]) -> Result<T, Problem> {
 }
 
 /// The time of day in the city.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Daytime {
     Dawn,
     Day,
     Dusk,
+    #[default]
     Night,
 }
 

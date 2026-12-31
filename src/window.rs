@@ -13,7 +13,7 @@ use tokio::sync::watch;
 
 use crate::config::{Experiments, within};
 use crate::forge::Forge;
-use crate::goals::{Goals, Progress, Skin};
+use crate::goals::{Goals, Progress};
 use crate::stats::Dashboard;
 use crate::store::Store;
 use crate::ui::{CSS, Extras, IDLE_JS, Page, Scope, Work};
@@ -240,12 +240,7 @@ fn App() -> Element {
         loop {
             tokio::time::sleep(Duration::from_secs(20)).await;
             let current = Zoned::now();
-            let light = |time: &Zoned| {
-                experiments
-                    .peek()
-                    .day_and_night
-                    .then(|| Daytime::at(time.hour()))
-            };
+            let light = |time: &Zoned| Daytime::at(time.hour());
             let changed = {
                 let known = now.peek();
                 current.date() != known.date() || light(&current) != light(&known)
@@ -274,20 +269,18 @@ fn App() -> Element {
             .with_dormant(&mrs, experiments.ghost_town)
     });
     let goals = use_memo(move || {
-        experiments.read().achievements.then(|| {
-            let (store, now) = (store.read(), now.read());
-            let mine = Dashboard::new(&store.mrs, store.covered_from, &now, None);
-            Goals::new(&mine, now.date(), input.forge)
-        })
+        let (store, now) = (store.read(), now.read());
+        let mine = Dashboard::new(&store.mrs, store.covered_from, &now, None);
+        Goals::new(&mine, now.date(), input.forge)
     });
     use_effect(move || {
         let (goals, Some(mut latest)) = (goals.read(), progress()) else {
             return;
         };
-        let new = goals.as_ref().map(|g| latest.celebrate(g));
-        let Some(new) = new.filter(|new| !new.is_empty()) else {
+        let new = latest.celebrate(&goals);
+        if new.is_empty() {
             return;
-        };
+        }
         save(&latest);
         progress.set(Some(latest));
         party.set(new);
@@ -307,8 +300,7 @@ fn App() -> Element {
             let store = store.read();
             // Made-up history has no host.
             let known = store.host.is_some() || store.synced_to.is_some();
-            (experiments.read().living_city && date().is_none() && known)
-                .then(|| store.host.clone())
+            (date().is_none() && known).then(|| store.host.clone())
         }),
     );
     let extras = use_memo(move || {
@@ -321,7 +313,6 @@ fn App() -> Element {
             scopes.push(Scope::Company);
         }
         Extras {
-            clickable_periods: experiments.clickable_periods,
             demolition_crew: experiments.demolition_crew,
             work: work(),
             league: experiments.league,
@@ -335,18 +326,12 @@ fn App() -> Element {
                 .filter(|m| m.company == (scope() == Scope::Company))
                 .cloned()
                 .collect(),
-            cinema: experiments.cinema,
             ghost_town: experiments.ghost_town,
-            daytime: experiments
-                .day_and_night
-                .then(|| Daytime::at(now.read().hour())),
+            daytime: Daytime::at(now.read().hour()),
             scopes: if scopes.len() > 1 { scopes } else { Vec::new() },
             scope: scope(),
             goals: goals(),
-            skin: match &*progress.read() {
-                Some(progress) if experiments.achievements => progress.skin,
-                _ => Skin::Plain,
-            },
+            skin: progress.read().as_ref().map(|p| p.skin).unwrap_or_default(),
             party: party(),
         }
     });

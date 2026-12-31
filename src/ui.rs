@@ -70,11 +70,10 @@ impl Scope {
     }
 }
 
-/// What the experiments add. The default has none of them.
+/// What the page can show on top of the merges.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Extras {
     pub honors: Vec<crate::honors::Month>,
-    pub clickable_periods: bool,
     pub demolition_crew: bool,
     /// The user's open MRs or PRs. Only their own city shows them.
     pub work: Option<Work>,
@@ -83,14 +82,12 @@ pub struct Extras {
     pub developer_profiles: bool,
     pub hall_of_fame: bool,
     pub district_wars: bool,
-    /// Offers the replay.
-    pub cinema: bool,
     pub ghost_town: bool,
-    pub daytime: Option<Daytime>,
+    pub daytime: Daytime,
     /// The ones to choose from. Empty without a choice.
     pub scopes: Vec<Scope>,
     pub scope: Scope,
-    pub goals: Option<Goals>,
+    pub goals: Goals,
     pub skin: Skin,
     /// Goals that were just reached.
     pub party: Vec<&'static str>,
@@ -139,15 +136,15 @@ pub fn Page(
             div { class: "oled" }
         }
         div { class: "stage", "data-weather": weather.name(),
-            "data-daytime": extras.daytime.map(Daytime::name),
+            "data-daytime": extras.daytime.name(),
             "data-skin": (extras.skin != Skin::Plain).then(|| extras.skin.name()),
-            Sky { weather, daytime: extras.daytime.unwrap_or(Daytime::Night) }
+            Sky { weather, daytime: extras.daytime }
             if !extras.party.is_empty() {
                 for (i , (x , y , color , delay)) in BURSTS.iter().enumerate() {
                     div { key: "{i}", class: "burst", style: "left:{x}%;top:{y}%;color:{color};animation-delay:{delay}s" }
                 }
             }
-            Scene { dashboard, period, demolition: extras.demolition_crew, league, onperson: move |name| standings.set(Some(Some(name))), sites: work.as_ref().map(|w| w.sites.clone()).unwrap_or_default(), daylight: extras.daytime == Some(Daytime::Day), crowd: extras.scope != Scope::Mine, forge, onopen }
+            Scene { dashboard, period, demolition: extras.demolition_crew, league, onperson: move |name| standings.set(Some(Some(name))), sites: work.as_ref().map(|w| w.sites.clone()).unwrap_or_default(), daylight: extras.daytime == Daytime::Day, crowd: extras.scope != Scope::Mine, forge, onopen }
             if weather == Weather::Fog {
                 div { class: "mist" }
                 div { class: "mist far" }
@@ -193,9 +190,9 @@ pub fn Page(
             }
             div { class: "cards",
                 Card { title: d.names.week.clone(), now: d.week.clone(), groups: d.groups.clone(), forge,
-                    pressed: extras.clickable_periods.then(|| period() == Period::Week), onclick: move |_| toggle(Period::Week) }
+                    pressed: period() == Period::Week, onclick: move |_| toggle(Period::Week) }
                 Card { title: d.names.month.clone(), now: d.month.clone(), groups: d.groups.clone(), forge,
-                    pressed: extras.clickable_periods.then(|| period() == Period::Month), onclick: move |_| toggle(Period::Month) }
+                    pressed: period() == Period::Month, onclick: move |_| toggle(Period::Month) }
             }
         }
         footer {
@@ -215,19 +212,15 @@ pub fn Page(
                     }
                 }
             }
-            if extras.cinema {
-                button { "aria-label": "Cinema", onclick: move |_| cinema_open.set(true),
-                    svg { view_box: "0 0 18 18",
-                        rect { x: "1.5", y: "3", width: "15", height: "12", rx: "2" }
-                        path { d: "M7.3 6.2v5.6l4.6-2.8z" }
-                    }
+            button { "aria-label": "Cinema", onclick: move |_| cinema_open.set(true),
+                svg { view_box: "0 0 18 18",
+                    rect { x: "1.5", y: "3", width: "15", height: "12", rx: "2" }
+                    path { d: "M7.3 6.2v5.6l4.6-2.8z" }
                 }
             }
-            if extras.goals.is_some() {
-                button { "aria-label": "Goals", onclick: move |_| goals_open.set(true),
-                    svg { view_box: "0 0 18 18",
-                        path { d: "M5.5 2.5h7v5a3.5 3.5 0 0 1-7 0zM5.5 4h-3c0 2.6 1 4 3.2 4.2M12.5 4h3c0 2.6-1 4-3.2 4.2M9 11v3.5M5.8 15.5h6.4" }
-                    }
+            button { "aria-label": "Goals", onclick: move |_| goals_open.set(true),
+                svg { view_box: "0 0 18 18",
+                    path { d: "M5.5 2.5h7v5a3.5 3.5 0 0 1-7 0zM5.5 4h-3c0 2.6 1 4 3.2 4.2M12.5 4h3c0 2.6-1 4-3.2 4.2M9 11v3.5M5.8 15.5h6.4" }
                 }
             }
             button { "aria-label": "Table", onclick: move |_| table.set(true),
@@ -248,8 +241,8 @@ pub fn Page(
         if table() {
             Numbers { dashboard, forge, onclose: move |_| table.set(false) }
         }
-        if let Some(goals) = extras.goals.filter(|_| goals_open()) {
-            GoalList { goals, skin: extras.skin, onskin, onclose: move |_| goals_open.set(false) }
+        if goals_open() {
+            GoalList { goals: extras.goals, skin: extras.skin, onskin, onclose: move |_| goals_open.set(false) }
         }
     }
 }
@@ -604,14 +597,14 @@ fn car_style(car: &Car) -> String {
 /// The color of what is too small for its own slice of a bar.
 const REST: &str = "#6c7596";
 
-/// Each bar splits its number by what the colors stand for. `pressed` is only set if the card can be clicked.
+/// Each bar splits its number by what the colors stand for. `pressed` means that the city shows this period.
 #[component]
 fn Card(
     title: String,
     now: Summary,
     groups: Groups,
     forge: Forge,
-    pressed: Option<bool>,
+    pressed: bool,
     onclick: EventHandler<()>,
 ) -> Element {
     let lines = now.lines();
@@ -621,15 +614,8 @@ fn Card(
         "lines changed"
     };
     rsx! {
-        section { class: if pressed.is_some() { "clickable" },
-            onclick: move |_| if pressed.is_some() { onclick.call(()) },
-            h2 {
-                if let Some(on) = pressed {
-                    button { "aria-pressed": self::pressed(on), "{title}" }
-                } else {
-                    "{title}"
-                }
-            }
+        section { onclick: move |_| onclick.call(()),
+            h2 { button { "aria-pressed": self::pressed(pressed), "{title}" } }
             Bar { value: now.mrs as u64, label: merged(forge, now.mrs), slices: now.slices(&groups, |r| r.mrs as u64) }
             Bar { value: lines, label: lines_label, slices: now.slices(&groups, |r| r.lines) }
         }
@@ -850,7 +836,7 @@ mod tests {
     }
 
     #[test]
-    fn experiments_only_show_when_they_are_on() {
+    fn extras_only_show_when_they_are_given() {
         let now: Zoned = "2026-12-22T12:00[UTC]".parse().unwrap();
         let store = mock::store(now.timestamp());
         let d = Dashboard::new(&store.mrs, store.covered_from, &now, None);
@@ -858,9 +844,6 @@ mod tests {
             "data-daytime=\"day\"",
             "data-skin=\"Gold\"",
             "class=\"burst\"",
-            "class=\"clickable\"",
-            "aria-label=\"Goals\"",
-            "aria-label=\"Cinema\"",
             ">Company<",
             "class=\"sites\"",
             "class=\"site\"",
@@ -869,7 +852,6 @@ mod tests {
         let off = render(d.clone(), None);
         assert!(signs.iter().all(|sign| !off.contains(sign)));
         let extras = Extras {
-            clickable_periods: true,
             demolition_crew: false,
             work: Some(Work {
                 sites: mock::sites(),
@@ -880,12 +862,11 @@ mod tests {
             hall_of_fame: false,
             district_wars: false,
             honors: Vec::new(),
-            cinema: true,
             ghost_town: false,
-            daytime: Some(Daytime::Day),
+            daytime: Daytime::Day,
             scopes: vec![Scope::Mine, Scope::Company],
             scope: Scope::Mine,
-            goals: Some(Goals::new(&d, now.date(), Forge::GitLab)),
+            goals: Goals::new(&d, now.date(), Forge::GitLab),
             skin: Skin::Gold,
             party: vec!["Slop cannon"],
         };

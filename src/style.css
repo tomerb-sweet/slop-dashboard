@@ -46,7 +46,6 @@ h1{font:500 clamp(17px,1.5cqw,26px)/1.3 var(--num)}
 .mist{left:0;bottom:0;width:200%;height:70%;opacity:.55;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 300' preserveAspectRatio='none'%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%238d92b5'/%3E%3Cstop offset='.45' stop-color='%238d92b5' stop-opacity='.7'/%3E%3Cstop offset='1' stop-color='%238d92b5' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cellipse cx='180' cy='210' rx='180' ry='70' fill='url(%23g)'/%3E%3Cellipse cx='420' cy='170' rx='220' ry='60' fill='url(%23g)'/%3E%3Cellipse cx='700' cy='215' rx='240' ry='70' fill='url(%23g)'/%3E%3Cellipse cx='850' cy='165' rx='150' ry='55' fill='url(%23g)'/%3E%3Cellipse cx='520' cy='250' rx='300' ry='50' fill='url(%23g)'/%3E%3C/svg%3E") 0 0/50% 100%}
 .mist.far{bottom:16%;opacity:.4}
 .flash{inset:0;opacity:0;background:radial-gradient(60% 80% at 30% 0,#c9d0ff,#0000)}
-/* The experiments. Without `data-daytime` it is always night. */
 .sun{left:66%;top:8%;width:clamp(40px,4.6cqw,84px);aspect-ratio:1;border-radius:50%;background:#ffe9a8;box-shadow:0 0 60px 18px #ffdf8f80}
 [data-daytime=day]{background:linear-gradient(#173f70,#2d6196 35%,#4f82af 64%,var(--bg) 92%)}
 [data-daytime=dawn]{background:linear-gradient(#262c60,#7d5587 52%,#c97f78 77%,#0a0d1c)}
@@ -85,9 +84,9 @@ h1{font:500 clamp(17px,1.5cqw,26px)/1.3 var(--num)}
 .signs [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .signs .back{margin-top:4px;text-decoration:underline;text-underline-offset:3px}
 .signs .party{max-width:34cqw;margin-top:10px;font:500 clamp(18px,1.9cqw,32px)/1.3 var(--num);color:#ffd894;text-shadow:0 0 14px #0a0d1c}
-.clickable{cursor:pointer}
-.clickable h2 button{padding:0}
-.clickable:hover h2 button,.clickable [aria-pressed=true]{text-decoration:underline;text-underline-offset:5px}
+.cards section{cursor:pointer}
+.cards h2 button{padding:0}
+.cards section:hover h2 button,.cards [aria-pressed=true]{text-decoration:underline;text-underline-offset:5px}
 .goals td{text-align:left}
 .goals .b{width:24%}
 .goals .b i{display:block;height:9px;border-radius:0 3px 3px 0;background:var(--mute)}
