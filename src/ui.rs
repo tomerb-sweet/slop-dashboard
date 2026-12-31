@@ -19,7 +19,7 @@ use crate::forge::{Forge, Problem};
 use crate::goals::{Goal, Goals, Skin};
 use crate::league::top_authors;
 use crate::setup::{Guide, Step};
-use crate::sites::Site;
+use crate::sites::{Site, State};
 use crate::stats::{Dashboard, Groups, Mr, Period, Row, Slice, Summary, full};
 use crate::update;
 use crate::weather::{Daytime, Weather};
@@ -513,6 +513,11 @@ fn Scene(
                                 {demolition::rig()}
                             }
                         }
+                        if let Some(site) = site_of(&b.stat.repo).filter(|s| s.state == State::Draft) {
+                            g { transform: "translate({b.x:.1} {b.roof_y + b.half / 2.0:.1}) scale({(b.half / 30.0).min(1.0):.2})",
+                                Marker { site: site.clone(), forge, at: (b.x, b.roof_y - 30.0), tip, onopen, {sites::icon(site.state)} }
+                            }
+                        }
                         if let Some(site) = site_of(&b.stat.repo).filter(|s| s.state.has_crane()) {
                             g { transform: "translate({b.x + b.half:.1} {b.roof_y + b.half / 2.0:.1})",
                                 Marker { site: site.clone(), forge, at: (b.x + b.half - 10.0, b.roof_y + b.half / 2.0 - 42.0), tip, onopen, {sites::crane(site.state)} }
@@ -521,7 +526,7 @@ fn Scene(
                     }
                 }
                 for b in city.buildings.iter() {
-                    if let Some(site) = site_of(&b.stat.repo).filter(|s| !s.state.has_crane()) {
+                    if let Some(site) = site_of(&b.stat.repo).filter(|s| matches!(s.state, State::Failed | State::Fixed)) {
                         g { key: "{b.stat.repo}", transform: "translate({b.x + 18.0:.1} {b.roof_y + 12.0:.1})",
                             Marker { site: site.clone(), forge, at: (b.x + 18.0, b.roof_y - 30.0), tip, onopen, {sites::icon(site.state)} }
                         }
@@ -863,6 +868,7 @@ mod tests {
             ">Company<",
             "class=\"sites\"",
             "class=\"site\"",
+            "class=\"scaffold\"",
         ];
         let off = render(d.clone(), None);
         assert!(signs.iter().all(|sign| !off.contains(sign)));
