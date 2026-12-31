@@ -26,7 +26,7 @@ pub fn winners(d: &Dashboard) -> Vec<(String, String)> {
             out.push(("Architect".into(), player.name.into()));
         }
         for award in player.awards {
-            out.push((format!("{award:?}"), player.name.into()));
+            out.push((award.name().into(), player.name.into()));
         }
     }
     out
@@ -119,7 +119,12 @@ fn archive_requires_complete_history_and_survives_expiry() {
     assert!(archive(&path, &settings, &partial, &now).is_empty());
     let saved = archive(&path, &settings, &full, &now);
     assert_eq!(saved[0].label, "2026-11");
-    assert!(!saved[0].winners.is_empty());
+    assert!(
+        saved[0]
+            .winners
+            .iter()
+            .any(|(award, _)| award == "Anti Slopper")
+    );
     assert_eq!(archive(&path, &settings, &partial, &now), saved);
     std::fs::remove_file(path).unwrap();
 }

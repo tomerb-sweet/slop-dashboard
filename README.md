@@ -135,7 +135,7 @@ When everything is inside one group, every repository gets a color. With more th
 
 The team and company cities count merges per repository. Features that use author logins request them when enabled. Their data covers the last 40 days and is updated every half hour. The first time, it can take several minutes to arrive.
 
-In the league, a district's score is its merges per person. Tourist is for the most repositories, Diplomat for the most districts and Janitor for the most lines deleted on balance. Bots take part too. The logins stay in `everyone.json` on your computer, and turning off all features that use logins removes them the next time the app syncs. Turning it on fetches the 40 days again.
+In the league, a district's score is its merges per person. Tourist is for the most repositories, Diplomat for the most districts and Janitor for the most lines deleted on balance. Anti Slopper goes to the author with the fewest total added and deleted lines across their merges for the period. At least one credited merge is required, even if it counts for zero lines. Ties share the award. Bots take part too. The logins stay in `everyone.json` on your computer, and turning off all features that use logins removes them the next time the app syncs. Turning it on fetches the 40 days again.
 
 The living city asks for your 30 most recently updated open MRs or PRs every two minutes while the window is open, and saves nothing. It only appears in your own city, not on past dates.
 
@@ -185,4 +185,4 @@ To compare with and without, `slop-meter --mock` uses the same settings on made-
 
 [MIT](LICENSE)
 
-Set `hall_of_fame = true` under `[experiments]` for monthly statues in Team and Company. Architect rewards the most credited merges. Tourist, Diplomat and Janitor follow the league rules. Ties share awards. The selected month is provisional. The app caches author logins and records winners in hall-of-fame.json only when sync covers the entire previous month. Months missed outside the 40-day cache cannot be reconstructed. To remove past awards, quit and delete the archive.
+Set `hall_of_fame = true` under `[experiments]` for monthly statues in Team and Company. Architect rewards the most credited merges. Tourist, Diplomat, Janitor and Anti Slopper follow the league rules. Ties share awards. The selected month is provisional. The app caches author logins and records winners in hall-of-fame.json only when sync covers the entire previous month. Months missed outside the 40-day cache cannot be reconstructed. To remove past awards, quit and delete the archive.

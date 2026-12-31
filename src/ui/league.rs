@@ -88,7 +88,7 @@ pub(super) fn Standings(
                     }
                     table {
                         thead {
-                            tr { th { "Builder" } th { "Merges" } th { "Repositories" } th { "Districts" } th { "Net deleted" } th { "Awards" } }
+                            tr { th { "Builder" } th { "Merges" } th { "Repositories" } th { "Districts" } th { title:"Added plus deleted lines", "Slop" } th { "Net deleted" } th { "Awards" } }
                         }
                         tbody {
                             for p in &players {
@@ -100,8 +100,9 @@ pub(super) fn Standings(
                                     td { {full(p.merges as u64)} }
                                     td { "{p.repos}" }
                                     td { "{p.districts}" }
+                                    td { {full(p.lines)} }
                                     td { {signed(p.removed)} }
-                                    td { {p.awards.iter().map(|a| format!("{a:?}")).collect::<Vec<_>>().join(", ")} }
+                                    td { {p.awards.iter().map(|a| a.name()).collect::<Vec<_>>().join(", ")} }
                                 }
                             }
                         }
