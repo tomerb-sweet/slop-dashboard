@@ -1,4 +1,5 @@
 use super::*;
+use crate::city::Building;
 use crate::stats::RepoStat;
 
 /// Repositories without a merge in the period get a small building if they have open work or are dormant.

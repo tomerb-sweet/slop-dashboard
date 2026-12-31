@@ -2,7 +2,6 @@ pub mod agent;
 pub mod cinema;
 pub mod city;
 pub mod config;
-pub mod credit;
 pub mod forge;
 pub mod github;
 pub mod gitlab;

@@ -211,9 +211,6 @@ td:first-child,th:first-child{text-align:left;padding-left:0}
 @keyframes hoist{to{transform:translateY(-11px)}}
 .cinema svg,.cinema input{display:block;width:100%;margin:14px 0;accent-color:#7ad5c8}
 .cinema p{margin-top:12px;color:var(--mute)}
-.shares{margin-right:auto;display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
-.shares span{display:flex;align-items:center;gap:5px;white-space:nowrap}
-.shares svg{width:18px}
 .person{cursor:pointer}
 .person:hover .avatar{transform:translateY(-5px)}
 .districts{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}

@@ -2,7 +2,6 @@
 
 mod cinema;
 mod demolition;
-mod factories;
 mod ghosts;
 mod hall;
 mod league;
@@ -15,7 +14,7 @@ use std::time::Duration;
 
 use dioxus::prelude::*;
 
-use crate::city::{Building, COLORS, Car, City, H, Look, Tower, W};
+use crate::city::{COLORS, Car, City, H, Look, Tower, W};
 use crate::forge::{Forge, Problem};
 use crate::goals::{Goal, Goals, Skin};
 use crate::league::top_authors;
@@ -84,8 +83,6 @@ pub struct Extras {
     pub developer_profiles: bool,
     pub hall_of_fame: bool,
     pub district_wars: bool,
-    /// Shows the AI tools that the merges credit.
-    pub factories: bool,
     /// Offers the replay.
     pub cinema: bool,
     pub ghost_town: bool,
@@ -150,7 +147,7 @@ pub fn Page(
                     div { key: "{i}", class: "burst", style: "left:{x}%;top:{y}%;color:{color};animation-delay:{delay}s" }
                 }
             }
-            Scene { dashboard, period, demolition: extras.demolition_crew, factories: extras.factories, league, onperson: move |name| standings.set(Some(Some(name))), sites: work.as_ref().map(|w| w.sites.clone()).unwrap_or_default(), daylight: extras.daytime == Some(Daytime::Day), crowd: extras.scope != Scope::Mine, forge, onopen }
+            Scene { dashboard, period, demolition: extras.demolition_crew, league, onperson: move |name| standings.set(Some(Some(name))), sites: work.as_ref().map(|w| w.sites.clone()).unwrap_or_default(), daylight: extras.daytime == Some(Daytime::Day), crowd: extras.scope != Scope::Mine, forge, onopen }
             if weather == Weather::Fog {
                 div { class: "mist" }
                 div { class: "mist far" }
@@ -205,9 +202,6 @@ pub fn Page(
             if profiles {button {onclick:move |_|standings.set(Some(Some(String::new()))), "Profiles"}}
             if hall {button {onclick:move |_|hall_open.set(true), "Hall of Fame"}}
             if wars {button {onclick:move |_|war_open.set(true), "District Wars"}}
-            if extras.factories {
-                {factories::shares(d.mrs(period()))}
-            }
             if let Some(work) = work {
                 sites::SiteList { work, forge, onopen }
             }
@@ -435,7 +429,6 @@ fn Scene(
     daylight: ReadSignal<bool>,
     crowd: ReadSignal<bool>,
     sites: ReadSignal<Vec<Site>>,
-    factories: bool,
     demolition: bool,
     league: bool,
     onperson: EventHandler<String>,
@@ -467,38 +460,13 @@ fn Scene(
     let when = d.names.when(period());
     // The first one is the most urgent.
     let site_of = |repo: &str| sites.iter().find(|s| s.repo == repo);
-    let roofs = if factories {
-        factories::roofs(d.mrs(period()))
-    } else {
-        HashMap::new()
-    };
     let people = if league {
         top_authors(d.mrs(period()))
     } else {
         Default::default()
     };
-    // Factories and people share a roof, and so do factories and building sites.
-    let factory_x = |b: &Building| {
-        if site_of(&b.stat.repo).is_some() {
-            b.x - 14.0
-        } else if people.contains_key(b.stat.repo.as_str()) {
-            b.x + 9.0
-        } else {
-            b.x
-        }
-    };
-    let person_x = |b: &Building| {
-        if roofs.contains_key(b.stat.repo.as_str()) {
-            b.x - 17.0
-        } else {
-            b.x
-        }
-    };
     // How far up names move, to stay clear of what is on the roof.
-    let rise = |repo: &str| match (
-        site_of(repo),
-        roofs.contains_key(repo) || people.contains_key(repo),
-    ) {
+    let rise = |repo: &str| match (site_of(repo), people.contains_key(repo)) {
         (Some(site), _) if site.state.has_crane() => 24.0,
         (Some(_), _) => 32.0,
         (None, true) => 18.0,
@@ -538,9 +506,6 @@ fn Scene(
                             path { d: "{b.dark_left.1}", fill: "{b.dark_left.0}" }
                             path { d: "{b.dark_right.1}", fill: "{b.dark_right.0}" }
                             if let Some(age)=ages.get(b.stat.repo.as_str()){ {ghosts::decay(b,*age)} }else{path { d: "{b.lit}", fill: "#ffd894" }}
-                            if let Some(tool) = roofs.get(b.stat.repo.as_str()) {
-                                g { transform: "translate({factory_x(b):.1} {b.roof_y + 12.0:.1})", {factories::icon(*tool)} }
-                            }
                         }
                         if let Some(site) = rigs.as_ref().and_then(|r|r.get(b.stat.repo.as_str())) {
                             g { transform:"translate({b.x - b.half} {b.roof_y + b.half / 2.0}) scale(-1 1)", class:"rig", onclick:{let path=site.path(forge);move |_|onopen.call(path.clone())},
@@ -564,9 +529,9 @@ fn Scene(
                 }
                 for b in city.buildings.iter() {
                     if let Some(name) = people.get(b.stat.repo.as_str()).map(|name| name.to_string()) {
-                        g { key: "{b.stat.repo}", class: "person", transform: "translate({person_x(b):.1} {b.roof_y + 14.0:.1})",
+                        g { key: "{b.stat.repo}", class: "person", transform: "translate({b.x:.1} {b.roof_y + 14.0:.1})",
                             onmouseenter: {
-                                let next = Tip { x: person_x(b), y: b.roof_y - 16.0, text: name.clone() };
+                                let next = Tip { x: b.x, y: b.roof_y - 16.0, text: name.clone() };
                                 move |_| tip.set(Some(next.clone()))
                             },
                             onmouseleave: move |_| tip.set(None),
@@ -895,8 +860,6 @@ mod tests {
             "class=\"clickable\"",
             "aria-label=\"Goals\"",
             "aria-label=\"Cinema\"",
-            "class=\"factory\"",
-            "class=\"shares\"",
             ">Company<",
             "class=\"sites\"",
             "class=\"site\"",
@@ -915,7 +878,6 @@ mod tests {
             hall_of_fame: false,
             district_wars: false,
             honors: Vec::new(),
-            factories: true,
             cinema: true,
             ghost_town: false,
             daytime: Some(Daytime::Day),

@@ -3,7 +3,6 @@
 use jiff::Timestamp;
 use serde::Deserialize;
 
-use crate::credit;
 use crate::forge::{Details, FileStat, Page, PageInfo, Problem, count, parse, run};
 use crate::stats::Mr;
 
@@ -23,7 +22,11 @@ pub fn fetch_page(
     cursor: Option<&str>,
     details: Details,
 ) -> Result<Page, Problem> {
-    let extra = details.fields("body", "author { login }");
+    let extra = if details.authors {
+        " author { login }"
+    } else {
+        ""
+    };
     let query = format!("query={QUERY}{extra}{END}");
     let search = format!(
         "search=is:pr is:merged {} merged:{}..{}",
@@ -76,7 +79,6 @@ struct Node {
     files: Option<Files>,
     /// The latest ones.
     commits: Option<Commits>,
-    body: Option<String>,
     author: Option<Author>,
 }
 #[derive(Deserialize)]
@@ -145,7 +147,6 @@ fn to_mr(node: Node) -> Mr {
         merged_at: node.merged_at.as_second(),
         added,
         deleted,
-        tool: node.body.as_deref().and_then(credit::detect),
         author: node.author.map(|a| a.login),
     }
 }

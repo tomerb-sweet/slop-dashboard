@@ -110,7 +110,6 @@ cinema = false
 day_and_night = false
 ghost_town = true
 clickable_periods = true
-ai_factories = true
 team = ["my-group"]
 company = ["my-group", "another-group"]
 district_wars = true
@@ -127,7 +126,6 @@ developer_profiles = true
 | `day_and_night` | yes | The sky follows your clock: dawn from 5:00, day from 7:00, dusk from 17:00, night from 19:00. |
 | `ghost_town` | no | Retains idle lots in spare city space. Dark windows, cracks, vines, boards and damaged roofs reflect 7, 14, 30 and 60 days since a visible merge in the selected scope. Only cached history counts. Group history covers 40 days. |
 | `clickable_periods` | no | Click the week or month to see its whole city, and again to go back. |
-| `ai_factories` | no | A factory on the roof shows which AI tool made the slop: Claude, Codex, Gemini or a mix. The shares are below the city. |
 | `team`, `company` | no | Switch the city to everyone's merges in these GitLab groups or GitHub owners. Subgroups like `group/subgroup` work too, and so do single repositories on GitHub. |
 | `district_wars` | no | Open Company → District Wars. This requests and caches group author logins. Each weekly district starts with one tile while space remains. Remaining tiles go to the highest merges per active author divided by one plus tiles held. Click a territory or district to inspect its score. |
 | `league` | no | Shows who is behind the merges of the team and company cities: whoever merged the most in a repository, in the period that the city shows, stands on its roof, and the podium button opens this week's standings. |
@@ -140,8 +138,6 @@ The team and company cities count merges per repository. Features that use autho
 In the league, a district's score is its merges per person. Tourist is for the most repositories, Diplomat for the most districts and Janitor for the most lines deleted on balance. Bots take part too. The logins stay in `everyone.json` on your computer, and turning off all features that use logins removes them the next time the app syncs. Turning it on fetches the 40 days again.
 
 The living city asks for your 30 most recently updated open MRs or PRs every two minutes while the window is open, and saves nothing. It only appears in your own city, not on past dates.
-
-The AI factories go by lines like "Generated with" and "Co-authored-by" in the descriptions of MRs and PRs. Without one, a merge counts as unknown. The app keeps only the name of the tool, not the description. Turning this on fetches the history again.
 
 To compare with and without, `slop-meter --mock` uses the same settings on made-up data and runs next to the real app.
 
@@ -166,7 +162,6 @@ To compare with and without, `slop-meter --mock` uses the same settings on made-
 | `src/weather.rs`, `src/location.rs` | the weather, and where to take it from |
 | `src/setup.rs` | what to do when the tool is missing or not logged in |
 | `src/sync.rs` | when to fetch |
-| `src/credit.rs` | which AI tool a description credits |
 | `src/sites.rs` | open MRs and PRs |
 | `src/league.rs` | the standings |
 | `src/goals.rs` | achievements and skins |

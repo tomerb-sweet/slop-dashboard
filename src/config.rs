@@ -25,8 +25,12 @@ pub struct Experiments {
     /// The user's open MRs or PRs stand on the roofs.
     pub living_city: bool,
     pub demolition_crew: bool,
-    /// Roofs show which AI tools the merges credit.
-    pub ai_factories: bool,
+    #[serde(
+        rename = "ai_factories",
+        skip_serializing,
+        deserialize_with = "ignore_legacy_flag"
+    )]
+    pub legacy_flag: (),
     /// Replays a period, and saves it as a GIF.
     pub cinema: bool,
     /// The sky follows the clock.
@@ -45,13 +49,17 @@ pub struct Experiments {
     pub company: Vec<String>,
 }
 
+fn ignore_legacy_flag<'de, D: serde::Deserializer<'de>>(input: D) -> Result<(), D::Error> {
+    bool::deserialize(input).map(drop)
+}
+
 impl Default for Experiments {
     fn default() -> Self {
         Experiments {
             clickable_periods: false,
             living_city: true,
             demolition_crew: false,
-            ai_factories: false,
+            legacy_flag: (),
             cinema: true,
             day_and_night: true,
             ghost_town: false,
@@ -118,6 +126,22 @@ mod tests {
     }
 
     #[test]
+    fn legacy_factory_settings_are_ignored() {
+        for flag in [true, false] {
+            let cfg: Config = toml::from_str(&format!(
+                "[experiments]\nai_factories = {flag}\nleague = true"
+            ))
+            .unwrap();
+            assert!(cfg.experiments.league);
+            assert!(
+                !serde_json::to_string(&cfg.experiments)
+                    .unwrap()
+                    .contains("ai_factories")
+            );
+        }
+    }
+
+    #[test]
     fn the_file_picks_the_forge() {
         let parse = |text| toml::from_str::<Config>(text).map(|c| c.forge);
         assert_eq!(parse("forge = \"github\""), Ok(Forge::GitHub));
@@ -160,7 +184,6 @@ mod tests {
                 (e.clickable_periods, "clickable_periods"),
                 (e.day_and_night, "day_and_night"),
                 (e.ghost_town, "ghost_town"),
-                (e.ai_factories, "ai_factories"),
                 (e.league, "league"),
                 (e.developer_profiles, "developer_profiles"),
                 (e.hall_of_fame, "hall_of_fame"),
