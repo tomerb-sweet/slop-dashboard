@@ -487,7 +487,7 @@ fn Scene(
             svg { view_box: "0 0 {W} {H}", role: "img", "aria-label": "Repositories and {merged(forge, 0)} {when}.",
                 onmouseleave: move |_| tip.set(None),
                 for b in city.buildings.iter() {
-                    // Buildings in front cover the crane too.
+                    // Buildings in front cover what is on this one too.
                     g { key: "{b.stat.repo}",
                         g { class: "building", style: "--color:{COLORS[b.stat.color]}",
                             onmouseenter: {
@@ -523,28 +523,24 @@ fn Scene(
                                 Marker { site: site.clone(), forge, at: (b.x + b.half - 10.0, b.roof_y + b.half / 2.0 - 42.0), tip, onopen, {sites::crane(site.state)} }
                             }
                         }
-                    }
-                }
-                for b in city.buildings.iter() {
-                    if let Some(site) = site_of(&b.stat.repo).filter(|s| matches!(s.state, State::Failed | State::Fixed)) {
-                        g { key: "{b.stat.repo}", transform: "translate({b.x + 18.0:.1} {b.roof_y + 12.0:.1})",
-                            Marker { site: site.clone(), forge, at: (b.x + 18.0, b.roof_y - 30.0), tip, onopen, {sites::icon(site.state)} }
+                        if let Some(site) = site_of(&b.stat.repo).filter(|s| matches!(s.state, State::Failed | State::Fixed)) {
+                            g { transform: "translate({b.x + 18.0:.1} {b.roof_y + 12.0:.1})",
+                                Marker { site: site.clone(), forge, at: (b.x + 18.0, b.roof_y - 30.0), tip, onopen, {sites::icon(site.state)} }
+                            }
                         }
-                    }
-                }
-                for b in city.buildings.iter() {
-                    if let Some(name) = people.get(b.stat.repo.as_str()).map(|name| name.to_string()) {
-                        g { key: "{b.stat.repo}", class: "person", transform: "translate({b.x:.1} {b.roof_y + 14.0:.1})",
-                            onmouseenter: {
-                                let next = Tip { x: b.x, y: b.roof_y - 16.0, text: name.clone() };
-                                move |_| tip.set(Some(next.clone()))
-                            },
-                            onmouseleave: move |_| tip.set(None),
-                            onclick: {
-                                let name = name.clone();
-                                move |_| onperson.call(name.clone())
-                            },
-                            {league::avatar(&name)}
+                        if let Some(name) = people.get(b.stat.repo.as_str()).map(|name| name.to_string()) {
+                            g { class: "person", transform: "translate({b.x:.1} {b.roof_y + 14.0:.1})",
+                                onmouseenter: {
+                                    let next = Tip { x: b.x, y: b.roof_y - 16.0, text: name.clone() };
+                                    move |_| tip.set(Some(next.clone()))
+                                },
+                                onmouseleave: move |_| tip.set(None),
+                                onclick: {
+                                    let name = name.clone();
+                                    move |_| onperson.call(name.clone())
+                                },
+                                {league::avatar(&name)}
+                            }
                         }
                     }
                 }
