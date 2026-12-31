@@ -6,7 +6,6 @@ use std::time::Duration;
 use jiff::Timestamp;
 
 use crate::config::Experiments;
-use crate::credit::Tool;
 use crate::sites::{Site, State};
 use crate::stats::Mr;
 use crate::store::Store;
@@ -54,7 +53,6 @@ impl Dice {
             merged_at,
             added: self.roll(size * 2) + 1,
             deleted: self.roll(size),
-            tool: Tool::ALL.get(iid as usize % 6).copied(),
             author: Some(format!("builder{}", iid % 9)),
         }
     }

@@ -335,7 +335,6 @@ fn App() -> Element {
                 .filter(|m| m.company == (scope() == Scope::Company))
                 .cloned()
                 .collect(),
-            factories: experiments.ai_factories,
             cinema: experiments.cinema,
             ghost_town: experiments.ghost_town,
             daytime: experiments

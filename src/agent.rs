@@ -126,10 +126,6 @@ pub fn run(forge: Forge, mode: Mode, date: Option<Date>, config: Config) -> Exit
         move |e: MenuEvent| drop(proxy.send_event(Msg::Menu(e.id)))
     }));
 
-    let details = Details {
-        tools: experiments.ai_factories,
-        authors: false,
-    };
     let (refresh, refreshes) = channel();
     let mut refresh = vec![refresh];
     std::thread::spawn({
@@ -139,7 +135,12 @@ pub fn run(forge: Forge, mode: Mode, date: Option<Date>, config: Config) -> Exit
             let publish = |store: &Store| publish(store, &proxy);
             match mode {
                 Mode::Mock => mock::run(refreshes, publish),
-                _ => sync::run(Plan::mine(forge, details), history, refreshes, publish),
+                _ => sync::run(
+                    Plan::mine(forge, Details::default()),
+                    history,
+                    refreshes,
+                    publish,
+                ),
             }
         }
     });
@@ -155,12 +156,8 @@ pub fn run(forge: Forge, mode: Mode, date: Option<Date>, config: Config) -> Exit
         let details = Details {
             authors: experiments.developer_profiles
                 || experiments.league
-                || experiments.hall_of_fame,
-            ..details
-        };
-        let details = Details {
-            authors: details.authors || experiments.district_wars,
-            ..details
+                || experiments.hall_of_fame
+                || experiments.district_wars,
         };
         std::thread::spawn(move || {
             let publish = |store: &Store| {

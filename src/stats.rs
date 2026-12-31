@@ -9,7 +9,6 @@ use jiff::{ToSpan, Zoned, tz::TimeZone};
 use serde::{Deserialize, Serialize};
 
 use crate::city::COLORS;
-use crate::credit::Tool;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Mr {
@@ -22,9 +21,6 @@ pub struct Mr {
     /// Lines that count as slop; see `forge::count`.
     pub added: u64,
     pub deleted: u64,
-    /// The AI tool that its description credits, if `Details` asks for it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub tool: Option<Tool>,
     /// The login of who opened it, if `Details` asks for it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub author: Option<String>,

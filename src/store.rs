@@ -57,8 +57,7 @@ impl Store {
     /// Drops the details that aren't wanted anymore.
     pub fn set_source(&mut self, host: &str, groups: &[String], details: Details) {
         let elsewhere = self.host.as_deref().is_some_and(|h| h != host) || self.groups != groups;
-        let lacking =
-            (details.tools && !self.details.tools) || (details.authors && !self.details.authors);
+        let lacking = details.authors && !self.details.authors;
         if elsewhere || lacking {
             *self = Store {
                 rules: RULES,
@@ -68,9 +67,6 @@ impl Store {
         self.host = Some(host.into());
         self.groups = groups.into();
         self.details = details;
-        if !details.tools {
-            self.mrs.iter_mut().for_each(|m| m.tool = None);
-        }
         if !details.authors {
             self.mrs.iter_mut().for_each(|m| m.author = None);
         }
@@ -106,7 +102,6 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::credit::Tool;
 
     fn mr(iid: u64, merged_at: i64, added: u64) -> Mr {
         Mr {
@@ -133,18 +128,24 @@ mod tests {
     }
 
     #[test]
+    fn old_history_drops_attribution_but_keeps_authors() {
+        let mut value = serde_json::to_value(mr(1, 10, 1)).unwrap();
+        value["tool"] = "Codex".into();
+        value["author"] = "sam".into();
+        let saved: Mr = serde_json::from_value(value).unwrap();
+        assert_eq!(saved.author.as_deref(), Some("sam"));
+        assert!(serde_json::to_value(saved).unwrap().get("tool").is_none());
+    }
+
+    #[test]
     fn details_are_fetched_when_wanted_and_dropped_when_not() {
         let mut store = Store::default();
-        let with = Details {
-            tools: true,
-            authors: true,
-        };
+        let with = Details { authors: true };
         store.set_source("a.example", &[], Details::default());
         store.merge(vec![mr(1, 10, 1)]);
         store.set_source("a.example", &[], with);
         assert!(store.mrs.is_empty());
         let credited = Mr {
-            tool: Some(Tool::Codex),
             author: Some("sam".into()),
             ..mr(1, 10, 1)
         };
