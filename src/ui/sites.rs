@@ -53,7 +53,22 @@ pub(super) fn icon(state: State) -> Element {
                 circle { cx: "11", cy: "0", r: "4", fill: "#11152e" }
             },
             State::Draft => rsx! {
-                path { stroke: "#e2ad63", stroke_width: "3", fill: "none", d: "M-12 0V-24H12V0M-12-12H12M-12 0L12-24M-12-24L12 0" }
+                g { class: "scaffold", stroke_linejoin: "round",
+                    path { fill: "transparent", d: "M-21-44H21V7H-21Z" }
+                    path { fill: "#0a1027", opacity: "0.42", d: "M-20-5L-4-13 20-1 4 7Z" }
+                    path { fill: "none", stroke: "#596786", stroke_width: "2.5", d: "M-4-12V-38M-18-5L-4-12 18-1M-18-29L-4-36 18-25" }
+                    path { fill: "#293351", d: "M-18-29L4-18 18-25V-1L4 6-18-5Z" }
+                    path { fill: "none", stroke: "#aab9d0", stroke_width: "2", d: "M-18-28L4 5M-18-5L4-18M4-18L18-1M4 6L18-25" }
+                    path { fill: "none", stroke: "#ffba50", stroke_width: "2.6", d: "M-18-4V-36M4 6V-25M18 0V-32" }
+                    path { fill: "#ffe19a", d: "M-20-30L-4-38 20-26 4-18Z" }
+                    path { fill: "#b85a28", d: "M4-18L20-26V-20L4-12Z" }
+                    path { fill: "#ff932f", d: "M-20-30L4-18V-12L-20-24Z" }
+                    path { fill: "#fff4d6", d: "M-17-28.5l5 2.5-4 4-4-2v-1ZM-7-23.5l5 2.5-4 4-5-2.5Z" }
+                    path { fill: "none", stroke: "#ffbf56", stroke_width: "2", d: "M-18-29V-36L4-25V-18M4-25L18-32V-25" }
+                    path { fill: "#202844", d: "M-23-36h10v3h-10Z" }
+                    path { fill: "#ff783b", d: "M-21-36v-4a3 3 0 0 1 6 0v4Z" }
+                    path { fill: "#fff1a3", d: "M-20-37v-3h2v3Z" }
+                }
             },
             State::Open | State::Running | State::Retrying => rsx! {
                 g { transform: "translate(4 -15) scale(.76)",
