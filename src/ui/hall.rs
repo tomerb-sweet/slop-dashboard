@@ -19,6 +19,12 @@ fn statue(award: &str) -> Element {
                 path {d:"M68 33V39M87 33V39M72 44H84",stroke_width:"3"}
                 match award{
                     "Architect"=>rsx!{ path {d:"M100 65V23H111V13H121V39H131V65Z",fill:"#ffdf91"}path{d:"M106 30V53M115 24V53M124 44V53"} },
+                    "Anti Slopper"=>rsx!{
+                        path {d:"M111 71V37",stroke_width:"5"}
+                        circle {cx:"111",cy:"32",r:"19",fill:"#ffdb78"}
+                        circle {cx:"111",cy:"32",r:"15",fill:"#a35d2a"}
+                        path {d:"M101 29H121V35H101Z",fill:"#fff0ba",stroke:"none"}
+                    },
                     "Janitor"=>rsx!{path {d:"M110 22L121 90",stroke_width:"5"}path {d:"M112 84H128L137 104H108Z",fill:"#ffc870"} },
                     "Diplomat"=>rsx!{path {d:"M111 80V13L146 24 111 35Z",fill:"#ffcb54"} },
                     _=>rsx!{circle {cx:"111",cy:"54",r:"18",fill:"#ffe8ad"}path{d:"M101 66L108 49 122 41 115 58Z",fill:"#ae703c"}}
